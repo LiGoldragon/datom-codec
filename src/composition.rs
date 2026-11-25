@@ -89,7 +89,9 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                             }
                         }
                         protos::Protos::Enclosed {
-                            enclosure: protos::Enclosure::Angled,
+                            enclosure:
+                                enclosure @ (protos::Enclosure::Angled
+                                | protos::Enclosure::WhiteBracketed),
                             ..
                         } => {
                             return Err(Error {
@@ -97,7 +99,7 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                                 path,
                                 kind: ErrorKind::Form {
                                     expected: "Datom enclosure".into(),
-                                    found: "Angled".into(),
+                                    found: format!("{enclosure:?}"),
                                 },
                             });
                         }
@@ -174,7 +176,7 @@ impl BareStringSyntax for str {
                 character.is_whitespace()
                     || matches!(
                         character,
-                        '{' | '}' | '[' | ']' | '<' | '>' | '«' | '»' | '(' | ')' | ';'
+                        '{' | '}' | '[' | ']' | '<' | '>' | '⟦' | '⟧' | '«' | '»' | '(' | ')' | ';'
                     )
             })
     }
@@ -217,15 +219,7 @@ impl BareStringComposing for Datom {
                         return Err(Error::composition(body.path.clone(), ErrorKind::Budget));
                     }
                     depth += 1;
-                    if head.0.is_empty()
-                        || head.0.chars().any(|character| {
-                            character.is_whitespace()
-                                || matches!(
-                                    character,
-                                    '{' | '}' | '[' | ']' | '<' | '>' | '«' | '»' | '(' | ')' | ';'
-                                )
-                        })
-                    {
+                    if !head.0.is_bare_string() {
                         return Err(Error::composition(
                             current.path.clone(),
                             ErrorKind::Form {

@@ -1216,3 +1216,36 @@ fn nested_projection_carries_the_extents_of_its_vertical_print() {
     );
     assert_eq!(text.protosize(), Ok(projected));
 }
+
+#[test]
+fn white_brackets_are_literal_string_content_but_not_datom_enclosures() {
+    let mut budget = Budget {
+        remaining: 40,
+        reader: ReaderBudget::try_from(128).unwrap(),
+        depth: 0,
+        maximum_depth: 4_096,
+    };
+    let error = Potential::<Vec<i64>>::from("⟦ 1 ⟧")
+        .actualize(&mut budget)
+        .unwrap_err();
+    assert_eq!(error.layer, ErrorLayer::Datom);
+    assert!(error.path.is_empty());
+    assert_eq!(
+        error.kind,
+        ErrorKind::Form {
+            expected: "Datom enclosure".into(),
+            found: "WhiteBracketed".into(),
+        }
+    );
+
+    for literal in ["A⟦B⟧", "A⟦", "A⟧"] {
+        let text = literal.to_owned().datomize(vec![]).protosize().textualize();
+        assert_eq!(text, format!("«{literal}»"));
+        assert_eq!(
+            Potential::<String>::from(text)
+                .actualize(&mut budget)
+                .unwrap(),
+            literal
+        );
+    }
+}

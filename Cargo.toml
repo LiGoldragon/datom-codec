@@ -21,7 +21,7 @@ rkyv = ["dep:rkyv", "protos/rkyv"]
 
 [dependencies]
 rkyv = { version = "0.8", default-features = false, features = ["std", "bytecheck", "little_endian", "pointer_width_32", "unaligned"], optional = true }
-protos = { git = "https://github.com/LiGoldragon/protos", rev = "c93b598" }
+protos = { git = "https://github.com/LiGoldragon/protos", rev = "2c7ace4a475be566d2e45e9d127d9642ebba3593" }
 derive = { package = "datom-codec-derive", path = "crates/datom-codec-derive" }
 
 [dev-dependencies]
