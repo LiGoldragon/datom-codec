@@ -74,7 +74,7 @@ the path of the datom where it arose, and its kind: `Budget`, `Structural`,
 node, and so to the extent in the text.
 
 ```
-[ 1 x ]                        ; read as Vector<Integer>
+[ 1 x ]                        ; read as ⟦ Integer ⟧
 Error.{ Composition [ 1 ] Value.{ Integer x } }
 ```
 

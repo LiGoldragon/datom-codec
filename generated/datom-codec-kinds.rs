@@ -2,8 +2,11 @@
     dead_code,
     non_camel_case_types,
     non_snake_case,
+    unused_extern_crates,
     clippy::type_complexity
 )]
+#[rustfmt::skip]
+extern crate alloc;
 #[rustfmt::skip]
 pub trait Branchable {}
 #[rustfmt::skip]
@@ -15,7 +18,7 @@ pub trait DatomForming {
     fn datom_form<N: Branchable>(
         &self,
         input: N,
-    ) -> std::result::Result<crate::Datom, crate::Error>;
+    ) -> core::result::Result<crate::Datom, crate::Error>;
 }
 #[rustfmt::skip]
 pub trait Datomizable {
@@ -26,26 +29,28 @@ pub trait Composing {
     fn compose<N: Composable, O: Budgeted>(
         input_0: N,
         input_1: O,
-    ) -> std::result::Result<Self, crate::Error>
+    ) -> core::result::Result<Self, crate::Error>
     where
         Self: Sized;
 }
 #[rustfmt::skip]
 pub trait Compositional: Composing {
     const ARITY: i64;
-    fn from_positions<N: Positional>(input: N) -> std::result::Result<Self, crate::Error>
+    fn from_positions<N: Positional>(
+        input: N,
+    ) -> core::result::Result<Self, crate::Error>
     where
         Self: Sized;
 }
 #[rustfmt::skip]
 pub trait Composable {
-    fn compose<N: Budgeted>(&self, input: N) -> std::result::Result<Self, crate::Error>
+    fn compose<N: Budgeted>(&self, input: N) -> core::result::Result<Self, crate::Error>
     where
         Self: Sized;
     fn compose_positions<N: Budgeted>(
         &self,
         input: N,
-    ) -> std::result::Result<Self, crate::Error>
+    ) -> core::result::Result<Self, crate::Error>
     where
         Self: Sized;
 }
@@ -54,7 +59,7 @@ pub trait Actualizing {
     fn actualize<N: Budgeted>(
         &mut self,
         input: N,
-    ) -> std::result::Result<Self, crate::Error>
+    ) -> core::result::Result<Self, crate::Error>
     where
         Self: Sized;
 }

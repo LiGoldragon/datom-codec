@@ -7,12 +7,12 @@
 ; The kinds have their one home in datom-codec-kinds.ethos.
 Library
 [ protos:[ Extent Protos ReaderBudget Separator Symbol ] ]
-[ Path.Vector<Integer>
+[ Path.⟦ Integer ⟧
   Opaque.String
   FormVariant.{ Symbol Datom }
   Datom.{ Path Form }
-  Form.[ Struct.Vector<Datom>
-         Vector.Vector<Datom>
+  Form.[ Struct.⟦ Datom ⟧
+         Vector.⟦ Datom ⟧
          Variant.FormVariant
          Bare.String
          String.String
