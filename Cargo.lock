@@ -72,7 +72,7 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
 
 [[package]]
 name = "datom-codec"
-version = "0.33.2"
+version = "0.33.3"
 dependencies = [
  "datom-codec-derive",
  "proptest",
@@ -283,8 +283,8 @@ dependencies = [
 
 [[package]]
 name = "protos"
-version = "0.34.0"
-source = "git+https://github.com/LiGoldragon/protos?rev=981051d2190e04de4ead0b5d97e47548114e2dd6#981051d2190e04de4ead0b5d97e47548114e2dd6"
+version = "0.34.1"
+source = "git+https://github.com/LiGoldragon/protos?rev=b3c5489a8d6d2d7a6b79cc6b21cc7c74d8119884#b3c5489a8d6d2d7a6b79cc6b21cc7c74d8119884"
 dependencies = [
  "rkyv",
 ]
