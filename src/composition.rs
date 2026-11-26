@@ -1,7 +1,7 @@
 use std::str::FromStr;
 
 use crate::*;
-use protos::{BudgetAccess, ExtentAccess, Position, PositionAccess};
+use protos::{BudgetAccess, DelimiterGlyph, ExtentAccess, Position, PositionAccess};
 
 pub trait DatomForming {
     fn datom_form(&self, path: Path) -> Result<Datom, Error>;
@@ -172,13 +172,9 @@ trait BareStringSyntax {
 impl BareStringSyntax for str {
     fn is_bare_string(&self) -> bool {
         !self.is_empty()
-            && !self.chars().any(|character| {
-                character.is_whitespace()
-                    || matches!(
-                        character,
-                        '{' | '}' | '[' | ']' | '<' | '>' | '⟦' | '⟧' | '«' | '»' | '(' | ')' | ';'
-                    )
-            })
+            && !self
+                .chars()
+                .any(|character| character.is_whitespace() || character.is_protos_delimiter())
     }
 }
 
