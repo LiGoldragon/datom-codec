@@ -275,7 +275,7 @@ rec {
       };
       "datom-codec" = rec {
         crateName = "datom-codec";
-        version = "0.33.3";
+        version = "0.33.4";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./.; };
         libName = "datom_codec";
@@ -974,13 +974,13 @@ rec {
       };
       "protos" = rec {
         crateName = "protos";
-        version = "0.34.1";
+        version = "0.34.2";
         edition = "2024";
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/LiGoldragon/protos";
-          rev = "b3c5489a8d6d2d7a6b79cc6b21cc7c74d8119884";
-          sha256 = "1n9p7ln9m5m1pn6hf5h1w15h8169ngfr839bcpzvqcnk313ng712";
+          rev = "88d3cdb6a59ac7399c81a672e2c469a85e4743cb";
+          sha256 = "00m91l33ajdlrbrrz8m1wm4v2jj943rdfk9122kha32dyzzpk4v2";
         };
         dependencies = [
           {
