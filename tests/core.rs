@@ -1,6 +1,6 @@
 use datom_codec::{
     Actualizing, Budget, Composable, Composing, Datom, DatomForming, Datomizable, Decimal, Error,
-    ErrorKind, ErrorLayer, ErrorRaising, Form, Meaning, Path, Potential, PotentialExtenting,
+    ErrorKind, ErrorLayer, ErrorRaising, Form, Path, Potential, PotentialExtenting,
     ProtosExtenting, Scalar,
 };
 use protos::{ExtentAccess, PositionAccess, Protosizable, ReaderBudget, Textualizable};
@@ -583,17 +583,17 @@ fn dotted_string_composition_obeys_depth_and_work_budgets() {
 }
 
 #[test]
-fn generic_containers_and_meaning_round_trip_their_forms() {
+fn generic_containers_round_trip_their_forms() {
     let value = Wrapper {
-        value: Some(Box::new(Meaning("nested (meaning)".into()))),
+        value: Some(Box::new("nested (parentheses)".to_owned())),
     };
     let datom = value.datomize(vec![]);
     assert_eq!(
         datom.protosize().textualize(),
-        "{ Some.(nested (meaning)) }"
+        "{ Some.«nested (parentheses)» }"
     );
-    let rebuilt: Wrapper<Option<Box<Meaning>>> = datom
-        .compose(&mut Budget {
+    let rebuilt = Potential::<Wrapper<Option<Box<String>>>>::from(datom.protosize().textualize())
+        .actualize(&mut Budget {
             remaining: 10,
             reader: ReaderBudget::try_from(10).unwrap(),
             depth: 0,
@@ -734,8 +734,8 @@ fn datom_refuses_non_datom_structural_forms() {
 }
 
 #[test]
-fn strings_quote_delimiters_keep_bare_separators_and_refuse_meaning_text() {
-    for value in ["a{b", "a;b", "a(b"] {
+fn strings_quote_delimiters_and_keep_bare_separators() {
+    for value in ["a{b", "a;b", "a(b", "a)b", "(a(b)c)", "«(a)b»("] {
         let text = value.to_owned().datomize(vec![]).protosize().textualize();
         assert!(text.starts_with('«'), "{value}: {text}");
         assert_eq!(
@@ -765,20 +765,75 @@ fn strings_quote_delimiters_keep_bare_separators_and_refuse_meaning_text() {
             value
         );
     }
-    let error = Potential::<String>::from("(a meaning)")
-        .actualize(&mut Budget {
-            remaining: 1,
+}
+
+#[test]
+fn parenthesized_forms_are_refused_at_the_datom_boundary() {
+    for (text, path, refused) in [
+        ("(root (nested))", vec![], "(root (nested))"),
+        ("{ ok [ (nested) ] }", vec![1, 0], "(nested)"),
+        ("Some.(payload)", vec![1], "(payload)"),
+        ("{ ok Head!{ (payload) } }", vec![1], "Head!{ (payload) }"),
+        (
+            "Head:Inner<(constraint)>.value",
+            vec![],
+            "Head:Inner<(constraint)>.value",
+        ),
+    ] {
+        let mut potential = Potential::<String>::from(text);
+        let mut budget = Budget {
+            remaining: 32,
             reader: ReaderBudget::try_from(128).unwrap(),
             depth: 0,
             maximum_depth: 4_096,
-        })
-        .unwrap_err();
+        };
+        let error = potential.actualize(&mut budget).unwrap_err();
+        assert_eq!(error.layer, ErrorLayer::Datom, "{text}");
+        assert_eq!(error.path, path, "{text}");
+        assert_eq!(
+            error.kind,
+            ErrorKind::Form {
+                expected: "Datom boundary".into(),
+                found: "Parentheses".into(),
+            },
+            "{text}"
+        );
+        let extent = potential.reader_extent(&error.path).unwrap();
+        assert_eq!(
+            &text[extent.start().get()..extent.end().get()],
+            refused,
+            "{text}"
+        );
+        assert_eq!(budget.remaining, 32, "{text}: no typed composition");
+    }
+}
+
+#[test]
+fn datom_rejects_parentheses_without_changing_the_protos_reader() {
+    for text in ["(retained)", "Head:(retained)"] {
+        let protos = text.protosize().expect("Protos retains this boundary");
+        assert_eq!(protos.textualize(), text);
+        assert_eq!(
+            protos.datom_form(vec![]).unwrap_err().layer,
+            ErrorLayer::Datom
+        );
+    }
+    for text in ["(", ")", "word)", "word(retained)"] {
+        let error = Potential::<String>::from(text)
+            .actualize(&mut Budget {
+                remaining: 1,
+                reader: ReaderBudget::try_from(128).unwrap(),
+                depth: 0,
+                maximum_depth: 4_096,
+            })
+            .unwrap_err();
+        assert_eq!(error.layer, ErrorLayer::Protos, "{text}");
+        assert!(matches!(error.kind, ErrorKind::Structural(_)), "{text}");
+    }
+    let retained = "Head:«(literal)»".protosize().unwrap();
     assert_eq!(
-        error.kind,
-        ErrorKind::Form {
-            expected: "String".into(),
-            found: "Meaning".into()
-        }
+        retained.datom_form(vec![]).unwrap().form,
+        Form::Bare("Head:«(literal)»".into()),
     );
 }
 

@@ -20,6 +20,8 @@ struct Former<'a> {
 }
 trait FormingDatoms<'a> {
     fn form(root: &'a protos::Protos, path: Path) -> Result<Datom, Error>;
+    fn reject_parentheses(path: Path) -> Error;
+    fn check_retained(root: &'a protos::Protos, path: &Path) -> Result<(), Error>;
 }
 impl<'a> FormingDatoms<'a> for Former<'a> {
     fn form(root: &'a protos::Protos, path: Path) -> Result<Datom, Error> {
@@ -52,12 +54,8 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                         }),
                         protos::Protos::Opaque {
                             boundary: protos::Boundary::Parentheses,
-                            content,
                             ..
-                        } => former.values.push(Datom {
-                            path,
-                            form: Form::Meaning(content.clone()),
-                        }),
+                        } => return Err(Self::reject_parentheses(path)),
                         protos::Protos::Enclosed {
                             enclosure: protos::Enclosure::Braced,
                             children,
@@ -130,10 +128,13 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                                 .work
                                 .push(Forming::Visit(body, path.child(1), depth + 1));
                         }
-                        protos::Protos::Headed { .. } => former.values.push(Datom {
-                            path,
-                            form: Form::Bare(protos::Textualizable::textualize(protos)),
-                        }),
+                        protos::Protos::Headed { .. } => {
+                            Self::check_retained(protos, &path)?;
+                            former.values.push(Datom {
+                                path,
+                                form: Form::Bare(protos::Textualizable::textualize(protos)),
+                            });
+                        }
                     }
                 }
                 Forming::Enclosed(path, structure, count) => {
@@ -157,6 +158,40 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
             }
         }
         Ok(former.values.pop().expect("formed root"))
+    }
+
+    fn reject_parentheses(path: Path) -> Error {
+        Error {
+            layer: ErrorLayer::Datom,
+            path,
+            kind: ErrorKind::Form {
+                expected: "Datom boundary".into(),
+                found: "Parentheses".into(),
+            },
+        }
+    }
+
+    // A non-period head retains its subtree as one Bare position. Inspect
+    // those nodes before projection so this does not hide a refused boundary.
+    fn check_retained(root: &'a protos::Protos, path: &Path) -> Result<(), Error> {
+        let mut work = vec![root];
+        while let Some(node) = work.pop() {
+            match node {
+                protos::Protos::Opaque {
+                    boundary: protos::Boundary::Parentheses,
+                    ..
+                } => return Err(Self::reject_parentheses(path.clone())),
+                protos::Protos::Headed {
+                    constraints, body, ..
+                } => {
+                    work.push(body);
+                    work.extend(constraints.as_deref());
+                }
+                protos::Protos::Enclosed { children, .. } => work.extend(children),
+                protos::Protos::Bare { .. } | protos::Protos::Opaque { .. } => {}
+            }
+        }
+        Ok(())
     }
 }
 impl DatomForming for protos::Protos {
@@ -310,40 +345,6 @@ impl<T: Composing> Composing for Vec<T> {
             }
         };
         children.iter().map(|child| child.compose(budget)).collect()
-    }
-}
-
-/// A parenthesized text. Like [`crate::Decimal`], it is an intrinsic-backing
-/// type a Signal position can hold, so it archives behind the `rkyv` feature
-/// and bears the derives a generated contract now carries unconditionally.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(
-    feature = "rkyv",
-    derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize)
-)]
-pub struct Meaning(pub Opaque);
-impl Datomizable for Meaning {
-    fn datomize(&self, at: Path) -> Datom {
-        Datom {
-            path: at,
-            form: Form::Meaning(self.0.clone()),
-        }
-    }
-}
-impl Composing for Meaning {
-    fn compose(datom: &Datom, budget: &mut Budget) -> Result<Self, Error> {
-        budget.spend(&datom.path)?;
-        match &datom.form {
-            Form::Meaning(value) => Ok(Self(value.clone())),
-            found => Err(Error {
-                layer: ErrorLayer::Composition,
-                path: datom.path.clone(),
-                kind: ErrorKind::Form {
-                    expected: "Meaning".into(),
-                    found: found.form_name().to_owned(),
-                },
-            }),
-        }
     }
 }
 

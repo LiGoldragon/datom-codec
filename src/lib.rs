@@ -16,7 +16,7 @@ mod dropping;
 mod positional;
 mod projection;
 
-pub use composition::{DatomForming, Meaning, Scalar, Variantizing};
+pub use composition::{DatomForming, Scalar, Variantizing};
 pub use core::{
     Actualizing, Branchable, Budget, Budgeted, Composable, Composing, CompositionDepthing,
     Compositional, Datom, DatomPositioning, Datomizable, Error, ErrorKind, ErrorLayer,
@@ -28,4 +28,3 @@ pub use derive::{Composing, Datomizable};
 pub use protos::Symbol;
 pub type Integer = i64;
 pub type Path = Vec<Integer>;
-pub type Opaque = String;

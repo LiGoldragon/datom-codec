@@ -1,6 +1,6 @@
 [package]
 name        = "datom-codec"
-version     = "0.33.4"
+version     = "0.34.0"
 edition     = "2024"
 rust-version = "1.85"
 license     = "MIT OR Apache-2.0"
@@ -12,8 +12,8 @@ publish     = false
 members = ["crates/datom-codec-derive"]
 
 [features]
-# Every generated ethos contract archives its types. `Decimal` and `Meaning`
-# back intrinsics, and `Error` is what a contract holds where a datom reading
+# Every generated ethos contract archives its types. `Decimal` backs an
+# intrinsic, and `Error` is what a contract holds where a datom reading
 # fails, so their rkyv derives live behind this feature, which also archives
 # the protos error an `Error` carries. A Nexus enables it without enabling
 # its contract's `datom` feature.

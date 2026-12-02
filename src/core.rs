@@ -2,7 +2,7 @@ use std::marker::PhantomData;
 
 use crate::composition::Variantizing;
 
-use crate::{Integer, Opaque, Path};
+use crate::{Integer, Path};
 use protos::Symbol;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -18,7 +18,6 @@ pub enum Form {
     Variant(Symbol, Box<Datom>),
     Bare(String),
     String(String),
-    Meaning(Opaque),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -203,7 +202,6 @@ impl Naming for Form {
             Form::Variant(_, _) => "Variant",
             Form::Bare(_) => "Bare",
             Form::String(_) => "String",
-            Form::Meaning(_) => "Meaning",
         }
     }
 }

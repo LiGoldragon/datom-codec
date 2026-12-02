@@ -36,11 +36,6 @@ impl<'a> Building<'a> for Builder<'a> {
                         boundary: protos::Boundary::Guillemets,
                         content: content.clone(),
                     }),
-                    Form::Meaning(content) => builder.values.push(protos::Protos::Opaque {
-                        extent: protos::Extent::from_offsets(0, 0),
-                        boundary: protos::Boundary::Parentheses,
-                        content: content.clone(),
-                    }),
                     Form::Variant(head, body) => {
                         builder.work.push(Build::Headed(head.clone()));
                         builder.work.push(Build::Visit(body));

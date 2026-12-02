@@ -22,9 +22,12 @@ by protosize, datomize, compose. The ascent is total.
 ## The datom
 
 `Datom` is a `Form` at a `Path`: `Struct`, `Vector`, `Variant` (a head and a
-body), `Bare`, `String` (guillemets), `Meaning` (parentheses). A datom's path
+body), `Bare`, or `String` (guillemets). A datom's path
 is where it sits: a struct's or vector's child *i* is at `child(i)`, and a
 variant's body is at `child(1)`, the convention protos states.
+
+Parentheses are reserved outside guillemets. A parenthesized form is refused,
+not read as a string. Inside guillemets, parentheses are literal content.
 
 What a structure means — struct, vector, string, integer, decimal, variant — is
 said by the position it sits in, never by the structure alone. `3.14` is a
@@ -39,7 +42,7 @@ attributes, for any Rust struct or enum: field order is position order, a
 field's type is the position's type, a variant carrying nothing is its head
 alone, a single-field variant carries its type's own form, and a multi-field
 variant carries an inline struct. Hand-written impls are reserved to the
-intrinsics: `String`, `i64`, `Decimal`, `bool`, `Meaning`, `Vec`, `Option`,
+intrinsics: `String`, `i64`, `Decimal`, `bool`, `Vec`, `Option`,
 `Result`, `Box`, the tuples, and the protos intrinsics, including `Position` and
 the types errors carry.
 

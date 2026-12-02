@@ -25,7 +25,7 @@ impl Drop for Datom {
                         forms.push(child.empty_tree());
                     }
                 }
-                Form::Bare(_) | Form::String(_) | Form::Meaning(_) => {}
+                Form::Bare(_) | Form::String(_) => {}
             }
         }
     }
