@@ -87,6 +87,25 @@ Error.{ Composition [ 1 ] Value.{ Integer x } }
 protos `ReaderBudget` for the parse. Every composition path spends, the bare
 variant included.
 
+## Open enums
+
+An open enum takes a variant added while the system runs. Its fixed variants
+are Rust variants; every other word is held in one arm of
+`OpenEnumAdded<E, C>`, where `C` is what every variant carries, or `()`:
+
+```rust
+#[derive(Clone, Debug, PartialEq, Eq, Hash, OpenEnum, Datomizable, Composing)]
+enum Role { Direction(Domain), Design(Domain), Added(OpenEnumAdded<Role, Domain>) }
+```
+
+An added value is written exactly as a fixed one is, `Operation.Commit`. A
+fixed word always reads as its fixed variant, so a value has one spelling and
+one identity, and `OpenEnumAdded` is made only through
+`OpenEnumAdding::adding`, which refuses a fixed word. Reading checks the
+word's form alone, a `VariantName`: an ASCII capital, then ASCII letters and
+digits. Whether a word was ever added is asked of the words a Nexus keeps,
+`OpenEnumVariants<E>`, through `OpenEnumRegistering<E>`.
+
 ## Anatomy
 
 | module | what |

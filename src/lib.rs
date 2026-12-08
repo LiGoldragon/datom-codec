@@ -6,13 +6,15 @@
 //! protoform and the corporate value; a corporate type bears [`Datomizable`] and
 //! [`Composing`] — stating its positions through [`Compositional`] when its form
 //! is a struct — and is reached through [`Potential`] on the way in and
-//! `textualize` on the way out.
+//! `textualize` on the way out. An open enum, whose variants are added while
+//! the system runs, bears [`OpenEnum`] beside them.
 //! Every fault names its layer, its path and its extent in the text.
 
 mod composition;
 mod core;
 mod decimal;
 mod dropping;
+mod open_enum;
 mod positional;
 mod projection;
 
@@ -24,7 +26,11 @@ pub use core::{
     ProtosExtenting,
 };
 pub use decimal::{Decimal, DecimalRefusing, Decimating};
-pub use derive::{Composing, Datomizable};
+pub use derive::{Composing, Datomizable, OpenEnum};
+pub use open_enum::{
+    OpenEnum, OpenEnumAdded, OpenEnumAdding, OpenEnumRefusal, OpenEnumRegistering,
+    OpenEnumVariants, VariantName,
+};
 pub use protos::Symbol;
 pub type Integer = i64;
 pub type Path = Vec<Integer>;

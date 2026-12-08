@@ -1,5 +1,33 @@
 # Upgrades
 
+## 0.35.0 (derive 0.33.0)
+
+Open enums: an enum that takes a variant added while the system runs. Every
+existing type, text form and archived layout is unchanged; the additions are
+new items and a new derive.
+
+- `VariantName`, a checked word: an ASCII capital, then ASCII letters and
+  digits. It is made through `FromStr` or `TryFrom<String>`, is written bare,
+  and under `rkyv` an archived word is checked again when it is read.
+- `OpenEnum`, the trait of an open enum (`Carried`, `FIXED`, `named`,
+  `variant_name`, `carried`), and its derive. An open enum keeps its fixed
+  variants as Rust variants and holds every other word in one arm of
+  `OpenEnumAdded<E, C>`, whose fields are private and which is made only
+  through `OpenEnumAdding::adding`, refusing a fixed word. Every variant
+  carries the same `C`, or `()`.
+- The `Datomizable` and `Composing` derives read and write an open enum as a
+  closed one is, `System` or `Design.System`: a fixed word reads as its fixed
+  variant, any other well-formed word as the added arm. Reading checks the
+  word's form alone; an ill-formed head is `ErrorKind::Variant`.
+- `OpenEnumVariants<E>`, the words a Nexus added to one open enum, bearing
+  `OpenEnumRegistering<E>` (`added`, `holds`, `add`, `admits`), and
+  `OpenEnumRefusal`. Under `rkyv` an archived added arm or list of words is
+  checked again when read: a fixed, ill-formed or twice-kept word is refused.
+
+To deploy: repin datom-codec to this release. A generated contract that
+declares an open enum depends on datom-codec with `rkyv` whether or not its
+`datom` feature is on.
+
 ## 0.33.1
 
 No text form, feature, archived layout or valid-value change, and one narrow
