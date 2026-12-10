@@ -4,7 +4,7 @@
 ; Integer index, a unit-yield spend, a position read as any Composing) remain
 ; Rust implementation surface until Ethos can state them.
 Library
-[ crate:[ Datom Budget Error Form Path Positions Potential ] ]
+[ :crate:[ Datom Budget Error Form Path Positions Potential ] ]
 []
 [ Branchable.[]
   Budgeted.[]

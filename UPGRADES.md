@@ -1,5 +1,12 @@
 # Upgrades
 
+## 0.39.1
+
+The kinds file imports its crate rooted, `:crate:[ Datom Budget Error Form Path
+Positions Potential ]`, and the anatomy file imports Protos rooted,
+`:protos:[ Extent Protos ReaderBudget Separator Symbol ]`, so both read in
+Ethos Zero 33. Nothing else changes: the generated kinds are identical.
+
 ## 0.39.0
 
 Protos is pinned at 0.36.0 (`c5127227922ed4cb827491f3125ca9e7fd93ed8d`), which

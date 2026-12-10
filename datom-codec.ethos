@@ -5,7 +5,7 @@
 ; named-type-variant rule, so a declaration would falsely give that unit data.
 ; The kinds have their one home in datom-codec-kinds.ethos.
 Library
-[ protos:[ Extent Protos ReaderBudget Separator Symbol ] ]
+[ :protos:[ Extent Protos ReaderBudget Separator Symbol ] ]
 [ Path.⟦ Integer ⟧
   FormVariant.{ Symbol Datom }
   Datom.{ Path Form }
