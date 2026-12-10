@@ -3,7 +3,7 @@
 //! structural kind carrying a protos error included, so a generated
 //! contract holding it can cross a wire.
 
-use datom_codec::{Error, ErrorKind, ErrorLayer};
+use datom_codec::{Branchable, Error, ErrorKind, ErrorLayer, Path};
 use protos::ExtentAccess;
 
 trait Crossing: Sized {
@@ -30,7 +30,7 @@ fn a_datom_error_crosses_the_wire() {
         },
         Error {
             layer: ErrorLayer::Composition,
-            path: vec![],
+            path: Path::root(),
             kind: ErrorKind::Arity {
                 expected: 2,
                 found: 3,

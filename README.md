@@ -13,7 +13,7 @@ and all naming lives in the type; the text carries only the data.
 
 ```rust
 let person: Person = Potential::<Person>::from(text).actualize(&mut budget)?;  // may fault
-let text: String = person.datomize(Path::new()).protosize().textualize();      // cannot
+let text: String = person.datomize(Path::root()).protosize().textualize();      // cannot
 ```
 
 `Potential<T>` holds the text, the reader tree once it has one, and actualizes
@@ -37,8 +37,8 @@ reads it as the text `3.14`, and an Integer position refuses it.
 ## The kinds
 
 `Datomizable::datomize(at)` projects a value into a datom at a path.
-`Composing::compose(datom, budget)` reads one back. Both are derived, with no
-attributes, for any Rust struct or enum: field order is position order, a
+`Composing::compose(datom, budget)` reads one back. Both are derived, by
+`#[derive(Datomizable, Compositional)]`, with no attributes, for any Rust struct or enum: field order is position order, a
 field's type is the position's type, a variant carrying nothing is its head
 alone, a single-field variant carries its type's own form, and a multi-field
 variant carries an inline struct. Hand-written impls are reserved to the
@@ -95,7 +95,7 @@ are Rust variants; every other word is held in one arm of
 `OpenEnumAdded<E, C>`, where `C` is what every variant carries, or `()`:
 
 ```rust
-#[derive(Clone, Debug, PartialEq, Eq, Hash, OpenEnum, Datomizable, Composing)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, OpenEnum, Datomizable, Compositional)]
 enum Role { Direction(Domain), Design(Domain), Added(OpenEnumAdded<Role, Domain>) }
 ```
 
@@ -125,7 +125,7 @@ public types and kinds. The crate is hand-written because Ethos cannot yet state
 borrowed receivers, generic capabilities such as `compose<T: Composing>`, or a
 kind with a parameter such as `Actualizing<T>`, and because a generated `Datom`
 would derive onto itself the kinds that read it. A capability's input is a kind:
-a `Path` is `Branchable`, a `Budget` `Budgeted`, the `Positions` of a struct form
+a `Path` is `Branchable` (`Path::root()`, `at.child(0)`), a `Budget` `Budgeted`, the `Positions` of a struct form
 `Positional`, and a `Datom` `Composable`. The kinds file declares only kinds, so
 its Rust is generated into `generated/datom-codec-kinds.rs` and committed:
 `tests/kinds.rs` compiles it against this crate's types, the generated

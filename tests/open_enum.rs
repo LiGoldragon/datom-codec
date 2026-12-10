@@ -4,19 +4,19 @@
 //! words a Nexus keeps admit only what was fixed or added.
 
 use datom_codec::{
-    Actualizing, Budget, Composing, Datomizable, ErrorKind, OpenEnum, OpenEnumAdded,
-    OpenEnumAdding, OpenEnumRefusal, OpenEnumRegistering, OpenEnumVariants, Path, Potential,
-    VariantName,
+    Actualizing, Branchable, Budget, Composing, Compositional, Datomizable, ErrorKind, OpenEnum,
+    OpenEnumAdded, OpenEnumAdding, OpenEnumRefusal, OpenEnumRegistering, OpenEnumVariants, Path,
+    Potential, VariantName,
 };
 use protos::{Protosizable, ReaderBudget, Textualizable};
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Composing, Datomizable, OpenEnum)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Compositional, Datomizable, OpenEnum)]
 enum Domain {
     System,
     Added(OpenEnumAdded<Domain, ()>),
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Composing, Datomizable, OpenEnum)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Compositional, Datomizable, OpenEnum)]
 enum Role {
     Direction(Domain),
     Design(Domain),
@@ -26,12 +26,12 @@ enum Role {
     Added(OpenEnumAdded<Role, Domain>),
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Composing, Datomizable, OpenEnum)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Compositional, Datomizable, OpenEnum)]
 enum Lone {
     Added(OpenEnumAdded<Lone, ()>),
 }
 
-#[derive(Clone, Debug, PartialEq, Composing, Datomizable)]
+#[derive(Clone, Debug, PartialEq, Compositional, Datomizable)]
 struct Faculty {
     role: Role,
     domain: Domain,
@@ -53,7 +53,7 @@ trait Texting: Sized {
 
 impl<T: Datomizable + Composing> Texting for T {
     fn text(&self) -> String {
-        self.datomize(Path::new()).protosize().textualize()
+        self.datomize(Path::root()).protosize().textualize()
     }
     fn read(text: &str) -> Result<Self, datom_codec::Error> {
         Potential::<T>::from(text.to_owned()).actualize(&mut budget())

@@ -2,8 +2,8 @@
 //! positional decimal, error paths, and the bare-string rule.
 
 use datom_codec::{
-    Actualizing, Branchable, Budget, Composable, Composing, Compositional, Datom, Datomizable,
-    Decimal, Error, ErrorKind, ErrorLayer, Form, Path, Potential,
+    Actualizing, Branchable, Budget, Composable, Compositional, Datom, Datomizable, Decimal, Error,
+    ErrorKind, ErrorLayer, Form, Path, Potential,
 };
 use protos::{Compactable, ExtentAccess, Protosizable, ReaderBudget, Textualizable};
 
@@ -16,7 +16,7 @@ fn budget(remaining: i64) -> Budget {
     }
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum Shape {
     Unit,
     Empty(),
@@ -25,7 +25,7 @@ enum Shape {
     Pair(i64, String),
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct Triple {
     first: String,
     second: i64,
@@ -35,7 +35,7 @@ struct Triple {
 #[test]
 fn bare_variants_spend_the_composition_budget() {
     let datom = Datom {
-        path: Path::new(),
+        path: Path::root(),
         form: Form::Bare("Unit".into()),
     };
     assert_eq!(
@@ -50,7 +50,7 @@ fn bare_variants_spend_the_composition_budget() {
 #[test]
 fn variants_carrying_nothing_round_trip_whatever_their_field_syntax() {
     for value in [Shape::Unit, Shape::Empty(), Shape::Named {}] {
-        let text = value.datomize(Path::new()).protosize().textualize();
+        let text = value.datomize(Path::root()).protosize().textualize();
         let composed: Shape = Potential::from(text.as_str())
             .actualize(&mut budget(4))
             .unwrap_or_else(|error| panic!("{text} composes: {error:?}"));
@@ -58,7 +58,7 @@ fn variants_carrying_nothing_round_trip_whatever_their_field_syntax() {
     }
     assert_eq!(
         Shape::Empty()
-            .datomize(Path::new())
+            .datomize(Path::root())
             .protosize()
             .textualize(),
         "Empty"
@@ -179,7 +179,7 @@ fn every_datomized_node_carries_the_path_it_sits_at() {
             problem: protos::Problem::Unclosed('«'),
         }),
     };
-    let tree = error.datomize(Path::new());
+    let tree = error.datomize(Path::root());
     let mut mismatches: Vec<(Path, Path)> = Vec::new();
     let mut work = vec![&tree];
     while let Some(datom) = work.pop() {
@@ -218,7 +218,7 @@ fn a_bare_string_keeps_its_separators_unless_the_run_would_swallow_its_context()
         ("a:.b", "a:.b"),
     ] {
         let value = value.to_owned();
-        let text = value.datomize(Path::new()).protosize().textualize();
+        let text = value.datomize(Path::root()).protosize().textualize();
         assert_eq!(text, canonical, "canonical text of {value}");
         let composed: String = Potential::from(text.as_str())
             .actualize(&mut budget(16))
@@ -226,7 +226,7 @@ fn a_bare_string_keeps_its_separators_unless_the_run_would_swallow_its_context()
         assert_eq!(composed, value, "round trip of {text} at the root");
 
         let carried = Some(value.clone())
-            .datomize(Path::new())
+            .datomize(Path::root())
             .protosize()
             .textualize();
         assert_eq!(carried, format!("Some.{canonical}"));
@@ -249,14 +249,14 @@ proptest::proptest! {
     fn built_strings_round_trip_at_a_root_and_inside_a_variant(
         value in "[a-zA-Z0-9 .!:;/«»(){}\\[\\]<>_\\\\-]{0,24}"
     ) {
-        let text = value.datomize(Path::new()).protosize().textualize();
+        let text = value.datomize(Path::root()).protosize().textualize();
         let composed: String = Potential::from(text.as_str())
             .actualize(&mut budget(256))
             .unwrap_or_else(|error| panic!("{text} composes: {error:?}"));
         proptest::prop_assert_eq!(&composed, &value);
 
         let carried = Some(value.clone())
-            .datomize(Path::new())
+            .datomize(Path::root())
             .protosize()
             .textualize();
         let composed: Option<String> = Potential::from(carried.as_str())
@@ -278,7 +278,7 @@ fn a_positional_type_states_its_arity_and_never_reads_the_tree() {
         second: 2,
         third: true,
     };
-    let datom = whole.datomize(Path::new());
+    let datom = whole.datomize(Path::root());
     assert_eq!(
         datom.compose_positions::<Triple>(&mut budget(8)).unwrap(),
         whole,
@@ -288,7 +288,7 @@ fn a_positional_type_states_its_arity_and_never_reads_the_tree() {
         panic!("a derived struct datomizes as a struct");
     };
     let short = Datom {
-        path: Path::new(),
+        path: Path::root(),
         form: Form::Struct(children[..2].to_vec()),
     };
     let error = short
@@ -298,7 +298,7 @@ fn a_positional_type_states_its_arity_and_never_reads_the_tree() {
         (error.layer, error.path, error.kind),
         (
             ErrorLayer::Composition,
-            Path::new(),
+            Path::root(),
             ErrorKind::Arity {
                 expected: 3,
                 found: 2
@@ -312,7 +312,7 @@ fn a_positional_type_states_its_arity_and_never_reads_the_tree() {
 fn a_tuple_is_the_positional_type_a_multi_field_variant_payload_has_no_name_for() {
     assert_eq!(<(i64, String) as Compositional>::ARITY, 2);
     let value = Shape::Pair(7, "seven".into());
-    let text = value.datomize(Path::new()).protosize().textualize();
+    let text = value.datomize(Path::root()).protosize().textualize();
     assert_eq!(text, "Pair.{ 7 seven }");
     let composed: Shape = Potential::from(text.as_str())
         .actualize(&mut budget(8))
@@ -337,7 +337,7 @@ fn a_tuple_is_the_positional_type_a_multi_field_variant_payload_has_no_name_for(
 #[test]
 fn every_node_of_a_multi_field_variant_spends_the_composition_budget() {
     let text = Shape::Pair(7, "seven".into())
-        .datomize(Path::new())
+        .datomize(Path::root())
         .protosize()
         .textualize();
     for remaining in 0..4 {
@@ -376,7 +376,7 @@ fn a_decimal_holds_only_what_a_decimal_position_reads_back() {
     // the ascent can write, the descent reads back as the same value.
     for value in [0.0, -0.0, 2.75, -0.5, 3.0, 1000.0, -0.125] {
         let decimal = Decimal::try_from(value).expect("a finite value is a Decimal");
-        let text = decimal.datomize(Path::new()).protosize().textualize();
+        let text = decimal.datomize(Path::root()).protosize().textualize();
         assert_eq!(
             Potential::<Decimal>::from(text.as_str())
                 .actualize(&mut budget(8))
@@ -388,7 +388,7 @@ fn a_decimal_holds_only_what_a_decimal_position_reads_back() {
     assert_eq!(
         Decimal::try_from(3.0)
             .unwrap()
-            .datomize(Path::new())
+            .datomize(Path::root())
             .protosize()
             .textualize(),
         "3.0",
@@ -401,25 +401,25 @@ fn a_decimal_holds_only_what_a_decimal_position_reads_back() {
     );
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct Name(String);
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum Aspect {
     Mind,
     Psyche,
 }
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum Layer {
     Tertiary,
     Secondary,
 }
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct Address {
     aspect: Aspect,
     name: Name,
     layer: Layer,
 }
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum Request {
     Launch(Address, Name, Name),
     End(Name),
@@ -441,7 +441,7 @@ fn tuple_newtypes_use_the_inner_form_and_path() {
         .unwrap();
     assert_eq!(address.name, name);
     assert_eq!(
-        address.datomize(vec![]).protosize().compact(),
+        address.datomize(Path::root()).protosize().compact(),
         "{ Mind flowNexus Tertiary }"
     );
     let text = "Launch.{ { Mind flowNexus Tertiary } «» «Report that this test flow started.» }";
@@ -454,14 +454,14 @@ fn tuple_newtypes_use_the_inner_form_and_path() {
             Name("Report that this test flow started.".into())
         )
     );
-    assert_eq!(launch.datomize(vec![]).protosize().compact(), text);
+    assert_eq!(launch.datomize(Path::root()).protosize().compact(), text);
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct NamedField {
     name: Name,
 }
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct Wrapped<T>(T);
 
 #[test]
@@ -497,7 +497,7 @@ fn a_named_single_field_keeps_its_struct_form() {
         .unwrap();
     assert_eq!(<NamedField as Compositional>::ARITY, 1);
     assert_eq!(
-        named.datomize(vec![]).protosize().textualize(),
+        named.datomize(Path::root()).protosize().textualize(),
         "{ flowNexus }"
     );
     assert!(

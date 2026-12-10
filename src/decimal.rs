@@ -78,7 +78,7 @@ pub trait DecimalRefusing {
 impl<T: fmt::Display> DecimalRefusing for T {
     fn not_a_decimal(&self) -> Error {
         Error::composition(
-            Path::new(),
+            Path::root(),
             ErrorKind::Value {
                 expected: "Decimal".into(),
                 value: self.to_string(),

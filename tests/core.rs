@@ -1,43 +1,43 @@
 use datom_codec::{
-    Actualizing, Budget, Composable, Composing, Datom, DatomForming, Datomizable, Decimal, Error,
-    ErrorKind, ErrorLayer, ErrorRaising, Form, Path, Potential, PotentialExtenting,
-    ProtosExtenting, Scalar,
+    Actualizing, Branchable, Budget, Composable, Composing, Compositional, Datom, DatomForming,
+    Datomizable, Decimal, Error, ErrorKind, ErrorLayer, ErrorRaising, Form, Path, Potential,
+    PotentialExtenting, ProtosExtenting, Scalar,
 };
 use protos::{
     Compactable, ExtentAccess, PositionAccess, Protosizable, ReaderBudget, Textualizable,
 };
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct Score {
     name: String,
     value: i64,
     enabled: bool,
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum Reply {
     Accepted(i64, String),
     Pending,
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum Message {
     Reply(Reply),
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct PunctuatedStrings {
     model: String,
     url: String,
     qualified_name: String,
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum Pair {
     Values(i64, i64),
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct Wrapper<T> {
     value: T,
 }
@@ -45,7 +45,7 @@ struct Wrapper<T> {
 #[test]
 fn derived_struct_composes_its_typed_positions() {
     let datom = Datom {
-        path: Path::new(),
+        path: Path::root(),
         form: Form::Struct(vec![
             Datom {
                 path: vec![0],
@@ -77,7 +77,7 @@ fn derived_struct_composes_its_typed_positions() {
             enabled: true
         }
     );
-    assert_eq!(value.datomize(vec![]), datom);
+    assert_eq!(value.datomize(Path::root()), datom);
 }
 
 #[test]
@@ -89,12 +89,12 @@ fn protos_symbol_and_reader_budget_are_datom_intrinsics() {
         maximum_depth: 128,
     };
     let symbol = protos::Symbol("Reviewer".into());
-    let datom = symbol.datomize(vec![]);
+    let datom = symbol.datomize(Path::root());
     let rebuilt: protos::Symbol = datom.compose(&mut budget.clone()).unwrap();
     assert_eq!(rebuilt, symbol);
 
     let reader = ReaderBudget::try_from(4_096).unwrap();
-    let datom = reader.datomize(vec![]);
+    let datom = reader.datomize(Path::root());
     let rebuilt: ReaderBudget = datom.compose(&mut budget).unwrap();
     assert_eq!(rebuilt, reader);
 }
@@ -215,7 +215,7 @@ fn scalar_refusal_keeps_the_datom_path() {
 #[test]
 fn derived_variants_use_their_rust_names_as_heads() {
     let value = Reply::Accepted(42, "today".into());
-    let datom = value.datomize(vec![]);
+    let datom = value.datomize(Path::root());
     assert!(matches!(&datom.form, Form::Variant(head, _) if head.0 == "Accepted"));
     assert_eq!(
         datom
@@ -228,7 +228,7 @@ fn derived_variants_use_their_rust_names_as_heads() {
             .unwrap(),
         value
     );
-    let pending = Reply::Pending.datomize(vec![]);
+    let pending = Reply::Pending.datomize(Path::root());
     assert_eq!(
         pending
             .compose::<Reply>(&mut Budget {
@@ -257,21 +257,28 @@ fn derived_variants_use_their_rust_names_as_heads() {
 #[test]
 fn scalar_writers_preserve_their_textual_kind() {
     let three: Decimal = 3.0.try_into().unwrap();
-    assert_eq!(three.datomize(vec![]).protosize().textualize(), "3.0");
+    assert_eq!(three.datomize(Path::root()).protosize().textualize(), "3.0");
     let negative_zero: Decimal = (-0.0).try_into().unwrap();
     assert_eq!(
-        negative_zero.datomize(vec![]).protosize().textualize(),
+        negative_zero
+            .datomize(Path::root())
+            .protosize()
+            .textualize(),
         "0.0",
         "a decimal carries no sign of zero, so there is one text for it"
     );
     assert_eq!(
-        "a{b".to_owned().datomize(vec![]).protosize().textualize(),
+        "a{b"
+            .to_owned()
+            .datomize(Path::root())
+            .protosize()
+            .textualize(),
         "«a{b»"
     );
     assert!(
         i64::scalar(
             &Datom {
-                path: vec![],
+                path: Path::root(),
                 form: Form::Bare("-01".into())
             },
             &mut Budget {
@@ -315,11 +322,11 @@ fn protos_conversion_preserves_datoms_and_canonical_text() {
         value: 42,
         enabled: true,
     }
-    .datomize(vec![]);
+    .datomize(Path::root());
     let text = datom.protosize().textualize();
     assert_eq!(text, "{ Ada 42 True }");
     assert_eq!(datom.protosize(), text.protosize().unwrap());
-    let rebuilt = text.protosize().unwrap().datom_form(vec![]);
+    let rebuilt = text.protosize().unwrap().datom_form(Path::root());
     assert_eq!(rebuilt.unwrap(), datom);
 }
 
@@ -404,14 +411,14 @@ fn scalar_positions_keep_bare_payloads_and_some_bodies_flat() {
 
     assert_eq!(
         Some("Ada:one".to_owned())
-            .datomize(vec![])
+            .datomize(Path::root())
             .protosize()
             .textualize(),
         "Some.Ada:one"
     );
     assert_eq!(
         Some(three_point_fourteen)
-            .datomize(vec![])
+            .datomize(Path::root())
             .protosize()
             .textualize(),
         "Some.3.14"
@@ -421,7 +428,7 @@ fn scalar_positions_keep_bare_payloads_and_some_bodies_flat() {
 #[test]
 fn option_string_with_protos_separators_round_trips() {
     let value = Some("5::7/128".to_owned());
-    let rendered = value.datomize(vec![]).protosize().textualize();
+    let rendered = value.datomize(Path::root()).protosize().textualize();
     assert_eq!(rendered, "Some.5::7/128");
     let decoded: Option<String> = Potential::from(rendered.as_str())
         .actualize(&mut Budget {
@@ -451,7 +458,7 @@ fn typed_string_positions_resolve_bare_syntax_characters() {
         })
         .unwrap();
     assert_eq!(value, expected);
-    assert_eq!(value.datomize(vec![]).protosize().textualize(), text);
+    assert_eq!(value.datomize(Path::root()).protosize().textualize(), text);
 }
 
 #[test]
@@ -476,7 +483,11 @@ fn string_rule_round_trips_bare_punctuation_and_delimited_content() {
         ("(x)", "«(x)»"),
         ("«x»", "««x»»"),
     ] {
-        let text = value.to_owned().datomize(vec![]).protosize().textualize();
+        let text = value
+            .to_owned()
+            .datomize(Path::root())
+            .protosize()
+            .textualize();
         assert_eq!(text, canonical, "canonical String for {value:?}");
         let rebuilt: String = Potential::from(text)
             .actualize(&mut Budget {
@@ -508,7 +519,7 @@ fn typed_enums_keep_bare_carried_and_daisy_variants() {
             })
             .unwrap();
         assert_eq!(value, expected);
-        assert_eq!(value.datomize(vec![]).protosize().textualize(), text);
+        assert_eq!(value.datomize(Path::root()).protosize().textualize(), text);
     }
 }
 
@@ -534,7 +545,7 @@ fn delimited_variant_shapes_do_not_compose_as_strings() {
 #[test]
 fn dotted_string_composition_obeys_depth_and_work_budgets() {
     let dotted = Datom {
-        path: vec![],
+        path: Path::root(),
         form: Form::Variant(
             protos::Symbol("One".into()),
             Box::new(Datom {
@@ -581,7 +592,7 @@ fn generic_containers_round_trip_their_forms() {
     let value = Wrapper {
         value: Some(Box::new("nested (parentheses)".to_owned())),
     };
-    let datom = value.datomize(vec![]);
+    let datom = value.datomize(Path::root());
     assert_eq!(
         datom.protosize().textualize(),
         "{ Some.«nested (parentheses)» }"
@@ -596,7 +607,7 @@ fn generic_containers_round_trip_their_forms() {
         .unwrap();
     assert_eq!(rebuilt, value);
     let result: Result<i64, String> = Err("nope".into());
-    let datom = result.datomize(vec![]);
+    let datom = result.datomize(Path::root());
     assert_eq!(
         datom
             .compose::<Result<i64, String>>(&mut Budget {
@@ -651,7 +662,10 @@ fn potential_refuses_before_composition_when_reader_budget_is_exhausted() {
 #[test]
 fn unit_options_and_unit_enums_round_trip_as_bare_text() {
     let value: Option<i64> = None;
-    assert_eq!(value.datomize(vec![]).protosize().textualize(), "None");
+    assert_eq!(
+        value.datomize(Path::root()).protosize().textualize(),
+        "None"
+    );
     assert_eq!(
         Potential::<Option<i64>>::from("None")
             .actualize(&mut Budget {
@@ -730,7 +744,11 @@ fn datom_refuses_non_datom_structural_forms() {
 #[test]
 fn strings_quote_delimiters_and_keep_bare_separators() {
     for value in ["a{b", "a;b", "a(b", "a)b", "(a(b)c)", "«(a)b»("] {
-        let text = value.to_owned().datomize(vec![]).protosize().textualize();
+        let text = value
+            .to_owned()
+            .datomize(Path::root())
+            .protosize()
+            .textualize();
         assert!(text.starts_with('«'), "{value}: {text}");
         assert_eq!(
             Potential::<String>::from(text)
@@ -745,7 +763,11 @@ fn strings_quote_delimiters_and_keep_bare_separators() {
         );
     }
     for value in ["a.b", "a!b", "a:b"] {
-        let text = value.to_owned().datomize(vec![]).protosize().textualize();
+        let text = value
+            .to_owned()
+            .datomize(Path::root())
+            .protosize()
+            .textualize();
         assert_eq!(text, value);
         assert_eq!(
             Potential::<String>::from(text)
@@ -764,13 +786,13 @@ fn strings_quote_delimiters_and_keep_bare_separators() {
 #[test]
 fn parenthesized_forms_are_refused_at_the_datom_boundary() {
     for (text, path, refused) in [
-        ("(root (nested))", vec![], "(root (nested))"),
+        ("(root (nested))", Path::root(), "(root (nested))"),
         ("{ ok [ (nested) ] }", vec![1, 0], "(nested)"),
         ("Some.(payload)", vec![1], "(payload)"),
         ("{ ok Head!{ (payload) } }", vec![1], "Head!{ (payload) }"),
         (
             "Head:Inner<(constraint)>.value",
-            vec![],
+            Path::root(),
             "Head:Inner<(constraint)>.value",
         ),
     ] {
@@ -808,7 +830,7 @@ fn datom_rejects_parentheses_without_changing_the_protos_reader() {
         let protos = text.protosize().expect("Protos retains this boundary");
         assert_eq!(protos.textualize(), text);
         assert_eq!(
-            protos.datom_form(vec![]).unwrap_err().layer,
+            protos.datom_form(Path::root()).unwrap_err().layer,
             ErrorLayer::Datom
         );
     }
@@ -826,7 +848,7 @@ fn datom_rejects_parentheses_without_changing_the_protos_reader() {
     }
     let retained = "Head:«(literal)»".protosize().unwrap();
     assert_eq!(
-        retained.datom_form(vec![]).unwrap().form,
+        retained.datom_form(Path::root()).unwrap().form,
         Form::Bare("Head:«(literal)»".into()),
     );
 }
@@ -837,7 +859,7 @@ fn bare_string_composition_accepts_syntax_characters_as_content() {
         "a-b", "a!b", "a:b", "a.b", ".a", "a.", "a..b", "a:.b", "5::7/128",
     ] {
         let datom = Datom {
-            path: vec![],
+            path: Path::root(),
             form: Form::Bare(value.into()),
         };
         assert_eq!(
@@ -895,7 +917,7 @@ fn typed_protos_errors_round_trip_without_a_reader_tree() {
         extent: protos::Extent::from_offsets(3, 4),
         problem: protos::Problem::Unexpected('@'),
     };
-    let datom = error.datomize(vec![]);
+    let datom = error.datomize(Path::root());
     let text = datom.protosize().textualize();
     let rebuilt: protos::Error = Potential::from(text)
         .actualize(&mut Budget {
@@ -933,7 +955,7 @@ fn an_unknown_problem_variant_refuses_before_reading_its_payload() {
     );
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum GenericReply<T> {
     Pending,
     One(T),
@@ -958,7 +980,7 @@ fn generic_enum_derives_bound_every_payload_shape() {
             label: "Ada".into(),
         },
     ] {
-        let datom = value.datomize(vec![]);
+        let datom = value.datomize(Path::root());
         let rebuilt: GenericReply<i64> = datom.compose(&mut budget()).unwrap();
         assert_eq!(rebuilt, value);
     }
@@ -974,7 +996,7 @@ fn datom_errors_round_trip_with_their_raising_layer() {
             found: "Angled".into(),
         },
     };
-    let text = error.datomize(vec![]).protosize().textualize();
+    let text = error.datomize(Path::root()).protosize().textualize();
     let rebuilt: Error = Potential::from(text)
         .actualize(&mut Budget {
             remaining: 30,
@@ -1009,12 +1031,12 @@ fn an_unknown_bare_error_kind_refuses_as_a_variant() {
 #[test]
 fn manually_built_hundred_thousand_deep_datom_projects_and_drops_iteratively() {
     let mut datom = Datom {
-        path: vec![],
+        path: Path::root(),
         form: Form::Bare("x".into()),
     };
     for _ in 0..100_000 {
         datom = Datom {
-            path: vec![],
+            path: Path::root(),
             form: Form::Variant(protos::Symbol("V".into()), Box::new(datom)),
         };
     }
@@ -1027,12 +1049,12 @@ fn manually_built_hundred_thousand_deep_datom_projects_and_drops_iteratively() {
 #[test]
 fn composition_depth_is_bounded_independently_from_node_budget() {
     let mut datom = Datom {
-        path: vec![],
+        path: Path::root(),
         form: Form::Bare("Pending".into()),
     };
     for _ in 0..128 {
         datom = Datom {
-            path: vec![],
+            path: Path::root(),
             form: Form::Variant(protos::Symbol("Next".into()), Box::new(datom)),
         };
     }
@@ -1072,7 +1094,7 @@ impl Composing for Recursive {
 #[test]
 fn wide_projection_keeps_canonical_extents() {
     let datom = Datom {
-        path: vec![],
+        path: Path::root(),
         form: Form::Struct(
             (0..10_000)
                 .map(|index| Datom {
@@ -1087,19 +1109,19 @@ fn wide_projection_keeps_canonical_extents() {
     assert_eq!(protos.extent(), protos::Extent::from_offsets(0, 20_003));
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum RecursiveNode<T> {
     Leaf(T),
     Next(Box<RecursiveNode<T>>),
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct Chain {
     string: String,
     chain_option: Option<Box<Chain>>,
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct GenericChain<T> {
     value: T,
     next: Option<Box<GenericChain<T>>>,
@@ -1114,7 +1136,7 @@ fn recursive_struct_derives_without_a_self_bound_cycle() {
             chain_option: None,
         })),
     };
-    let datom = value.datomize(vec![]);
+    let datom = value.datomize(Path::root());
     let rebuilt: Chain = datom
         .compose(&mut Budget {
             remaining: 100,
@@ -1132,7 +1154,7 @@ fn recursive_struct_derives_without_a_self_bound_cycle() {
             next: None,
         })),
     };
-    let datom = generic.datomize(vec![]);
+    let datom = generic.datomize(Path::root());
     let rebuilt: GenericChain<i64> = datom
         .compose(&mut Budget {
             remaining: 100,
@@ -1147,7 +1169,7 @@ fn recursive_struct_derives_without_a_self_bound_cycle() {
 #[test]
 fn recursive_generic_enum_derives_without_a_self_bound_cycle() {
     let value = RecursiveNode::Next(Box::new(RecursiveNode::Leaf(7_i64)));
-    let datom = value.datomize(vec![]);
+    let datom = value.datomize(Path::root());
     let rebuilt: RecursiveNode<i64> = datom
         .compose(&mut Budget {
             remaining: 100,
@@ -1159,19 +1181,19 @@ fn recursive_generic_enum_derives_without_a_self_bound_cycle() {
     assert_eq!(rebuilt, value);
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct NodeData<T>(T);
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum Node<T> {
     Data(NodeData<T>),
     Next(Box<Node<T>>),
 }
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum MutualA<T> {
     End,
     Next(Box<MutualB<T>>),
 }
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum MutualB<T> {
     Next(Box<MutualA<T>>),
     Data(T),
@@ -1180,7 +1202,7 @@ enum MutualB<T> {
 #[test]
 fn exact_self_detection_bounds_similarly_named_wrappers_without_cycles() {
     let value = Node::Data(NodeData(7_i64));
-    let datom = value.datomize(vec![]);
+    let datom = value.datomize(Path::root());
     assert_eq!(datom.clone().protosize().textualize(), "Data.7");
     let rebuilt: Node<i64> = datom
         .compose(&mut Budget {
@@ -1192,7 +1214,7 @@ fn exact_self_detection_bounds_similarly_named_wrappers_without_cycles() {
         .unwrap();
     assert_eq!(rebuilt, value);
     let mutual = MutualA::Next(Box::new(MutualB::Data(8_i64)));
-    let datom = mutual.datomize(vec![]);
+    let datom = mutual.datomize(Path::root());
     let rebuilt: MutualA<i64> = datom
         .compose(&mut Budget {
             remaining: 100,
@@ -1220,7 +1242,7 @@ fn manually_built_hundred_thousand_deep_protos_refuses_or_forms_without_recursio
         };
     }
     let error = protos
-        .datom_form(vec![])
+        .datom_form(Path::root())
         .expect_err("manual headed tree reaches the typed depth refusal");
     assert_eq!(error.kind, ErrorKind::Budget);
     drop(protos);
@@ -1232,7 +1254,7 @@ fn manually_built_hundred_thousand_deep_protos_refuses_or_forms_without_recursio
 #[test]
 fn nested_projection_carries_the_extents_of_its_vertical_print() {
     let datom = Datom {
-        path: vec![],
+        path: Path::root(),
         form: Form::Variant(
             protos::Symbol("Locked".into()),
             Box::new(Datom {
@@ -1288,7 +1310,11 @@ fn white_brackets_are_literal_string_content_but_not_datom_enclosures() {
     );
 
     for literal in ["A⟦B⟧", "A⟦", "A⟧"] {
-        let text = literal.to_owned().datomize(vec![]).protosize().textualize();
+        let text = literal
+            .to_owned()
+            .datomize(Path::root())
+            .protosize()
+            .textualize();
         assert_eq!(text, format!("«{literal}»"));
         assert_eq!(
             Potential::<String>::from(text)
@@ -1316,7 +1342,7 @@ fn error_extent_and_protos_error_are_bare_structs() {
         },
     };
     let text = "{ Composition [ 1 ] Value.{ Integer x } }";
-    assert_eq!(error.datomize(vec![]).protosize().compact(), text);
+    assert_eq!(error.datomize(Path::root()).protosize().compact(), text);
     assert_eq!(
         Potential::<Error>::from(text)
             .actualize(&mut budget())
@@ -1325,7 +1351,10 @@ fn error_extent_and_protos_error_are_bare_structs() {
     );
 
     let extent = protos::Extent::from_offsets(2, 3);
-    assert_eq!(extent.datomize(vec![]).protosize().compact(), "{ 2 3 }");
+    assert_eq!(
+        extent.datomize(Path::root()).protosize().compact(),
+        "{ 2 3 }"
+    );
     assert_eq!(
         Potential::<protos::Extent>::from("{ 2 3 }")
             .actualize(&mut budget())
@@ -1338,7 +1367,10 @@ fn error_extent_and_protos_error_are_bare_structs() {
         problem: protos::Problem::Empty,
     };
     let text = "{ { 0 1 } Empty }";
-    assert_eq!(protos_error.datomize(vec![]).protosize().compact(), text);
+    assert_eq!(
+        protos_error.datomize(Path::root()).protosize().compact(),
+        text
+    );
     assert_eq!(
         Potential::<protos::Error>::from(text)
             .actualize(&mut budget())

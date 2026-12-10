@@ -1,5 +1,28 @@
 # Upgrades
 
+## 0.37.0 (derive 0.34.0)
+
+The derive that bears `Composing` is named `Compositional`, as the vision
+writes it: `#[derive(Datomizable, Compositional)]`. It generates what it
+generated: the `Composing` impl, and for a struct also the `Compositional`
+impl. The two traits keep their names and meaning. `Composing` is borne by
+every type a datom composes into, `Compositional` by a type that states its
+positions. The macro is exported as `Compositional`, beside the trait of the
+same name, as serde exports `Serialize`. The derive named `Composing` is gone,
+with no alias.
+
+`Path::root()` is new: `Branchable` has an associated function
+`fn root() -> Self`, the empty path, so the root of a datom is written
+`value.datomize(Path::root())` where `Branchable` is in scope.
+
+Breaking for anyone writing the derive by hand: replace `Composing` with
+`Compositional` in `derive(…)`, and in `use datom_codec::{…}` lists that import
+the macro (keep `Composing` there where the trait is used). Ethos Zero emits
+the new name from its next release, so code it generated needs regenerating
+with that release. A hand implementation of `Branchable` adds `root`.
+
+To deploy: repin datom-codec to this release.
+
 ## 0.36.0 (derive 0.33.0)
 
 The text of three hand-written types changes: they are structs, and a struct

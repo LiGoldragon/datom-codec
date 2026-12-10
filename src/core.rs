@@ -160,9 +160,13 @@ pub trait Datomizable {
 }
 /// A datom's place in its tree, which branches to its children's places.
 pub trait Branchable {
+    fn root() -> Self;
     fn child(&self, index: Integer) -> Path;
 }
 impl Branchable for Path {
+    fn root() -> Self {
+        Vec::new()
+    }
     fn child(&self, index: Integer) -> Path {
         let mut child = self.clone();
         child.push(index);
@@ -461,11 +465,11 @@ impl<T: Composing> Actualizing<T> for Potential<T> {
             .protosize_with(&mut budget.reader)
             .map_err(|error| Error {
                 layer: ErrorLayer::Protos,
-                path: Path::new(),
+                path: Path::root(),
                 kind: ErrorKind::Structural(error),
             })?;
         self.reader = Some(protos.clone());
-        let datom = crate::DatomForming::datom_form(&protos, Path::new())?;
+        let datom = crate::DatomForming::datom_form(&protos, Path::root())?;
         datom.compose(budget)
     }
 }

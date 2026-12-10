@@ -10,7 +10,7 @@
 //! Reading checks the word's form alone. Whether a word was ever added is
 //! asked of the words a Nexus keeps for the enum, its [`OpenEnumVariants`].
 //! The `OpenEnum` derive gives an enum its [`OpenEnum`] behaviour, and the
-//! `Datomizable` and `Composing` derives write and read it as a variant.
+//! `Datomizable` and `Compositional` derives write and read it as a variant.
 
 use std::{fmt, marker::PhantomData, str::FromStr};
 

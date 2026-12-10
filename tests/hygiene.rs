@@ -4,7 +4,7 @@
 
 #![allow(dead_code)]
 
-use datom_codec::{Actualizing, Budget, Composing, Datomizable, Path, Potential};
+use datom_codec::{Actualizing, Branchable, Budget, Compositional, Datomizable, Path, Potential};
 use protos::{Protosizable, ReaderBudget, Textualizable};
 
 pub struct Box {
@@ -26,14 +26,14 @@ macro_rules! vec {
     };
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 enum Shadowed {
     Unit,
     Carrying(i64),
     Pair(i64, String),
 }
 
-#[derive(Debug, PartialEq, Composing, Datomizable)]
+#[derive(Debug, PartialEq, Compositional, Datomizable)]
 struct Holder {
     shadowed: Shadowed,
     integer: i64,
@@ -64,7 +64,7 @@ fn derives_round_trip_beside_local_standard_names() {
             integer: 6,
         },
     ] {
-        let text = value.datomize(Path::new()).protosize().textualize();
+        let text = value.datomize(Path::root()).protosize().textualize();
         let back: Holder = Potential::<Holder>::from(text.clone())
             .actualize(&mut budget())
             .unwrap_or_else(|error| panic!("{text}: {error:?}"));

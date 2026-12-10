@@ -148,8 +148,8 @@ pub fn open_enum(input: TokenStream) -> TokenStream {
     .into()
 }
 
-#[proc_macro_derive(Composing)]
-pub fn composing(input: TokenStream) -> TokenStream {
+#[proc_macro_derive(Compositional)]
+pub fn compositional(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
     let name = &input.ident;
     if let Data::Enum(data) = &input.data {
@@ -242,7 +242,7 @@ pub fn composing(input: TokenStream) -> TokenStream {
             }
         }.into();
     }
-    let fields = match fields(&input, "Composing") {
+    let fields = match fields(&input, "Compositional") {
         Ok(fields) => fields,
         Err(error) => return error,
     };
