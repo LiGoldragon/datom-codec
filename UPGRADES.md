@@ -1,5 +1,36 @@
 # Upgrades
 
+## 0.38.0 (derive 0.35.0)
+
+Open enums: a minted word is an uncapitalized camel ID, written bare. A word in
+an open enum's position is a fixed variant when capitalized and a minted word
+when uncapitalized (`weaving`, `ethosOne`, `criomOS2`); a minted word can never
+equal a fixed one, since their initials differ.
+
+- `VariantName` is now `CamelId`: an ASCII lower-case letter, then ASCII
+  letters and digits. `OpenEnumRefusal::InitialNotCapital` is now
+  `InitialNotLowercase`, and `Fixed` is gone: a capitalized word is refused as
+  a minted one by `InitialNotLowercase`, and the derive refuses a fixed variant
+  that is not capitalized.
+- An open enum that carries nothing writes and reads a minted word bare,
+  `weaving`. A capitalized word that is not a fixed variant is refused when
+  read, as `ErrorKind::Variant`.
+- An open enum whose variants carry a type mints no word: a minted word has no
+  written form yet. `OpenEnumAdding::adding`, `OpenEnum::named`,
+  `OpenEnumRegistering::add`, reading a text, and reading an archive refuse it
+  with the new `OpenEnumRefusal::CarriedMintHasNoForm` (a text read reports
+  `ErrorKind::Variant`). Its fixed variants read and write as before,
+  `Design.System`. `OpenEnum` gains the associated const `MINTING`
+  (`OpenEnumMinting::Bare` or `Unformed`), which the derive writes.
+- Under `rkyv` an archived added word is checked again by the new rule.
+
+Breaking: a minted word written capitalized no longer reads (it is an unknown
+variant), and an archive keeping one no longer restores. Spell minted words
+uncapitalized. No consumer outside Ethos Zero uses open enums; Ethos Zero's
+open-enum fixture follows when it repins.
+
+To deploy: repin datom-codec to this release.
+
 ## 0.37.0 (derive 0.34.0)
 
 The derive that bears `Composing` is named `Compositional`, as the vision

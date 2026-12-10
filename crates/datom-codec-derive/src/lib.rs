@@ -102,11 +102,30 @@ pub fn open_enum(input: TokenStream) -> TokenStream {
             .into();
         }
     }
+    for variant in &fixed {
+        if !variant
+            .ident
+            .to_string()
+            .starts_with(|glyph: char| glyph.is_ascii_uppercase())
+        {
+            return syn::Error::new_spanned(
+                &variant.ident,
+                "a fixed variant of an open enum begins with an ASCII capital; an uncapitalized word is a minted one",
+            )
+            .into_compile_error()
+            .into();
+        }
+    }
     let spellings: Vec<_> = fixed
         .iter()
         .map(|variant| variant.ident.to_string())
         .collect();
     let idents: Vec<_> = fixed.iter().map(|variant| &variant.ident).collect();
+    let minting = if nothing {
+        quote!(::datom_codec::OpenEnumMinting::Bare)
+    } else {
+        quote!(::datom_codec::OpenEnumMinting::Unformed)
+    };
     let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
     let (naming, word_patterns, carried_arms) = if nothing {
         (
@@ -125,6 +144,7 @@ pub fn open_enum(input: TokenStream) -> TokenStream {
         impl #impl_generics ::datom_codec::OpenEnum for #name #ty_generics #where_clause {
             type Carried = #carried;
             const FIXED: &'static [&'static str] = &[#(#spellings),*];
+            const MINTING: ::datom_codec::OpenEnumMinting = #minting;
             fn named(word: &str, carried: #carried) -> ::std::result::Result<Self, ::datom_codec::OpenEnumRefusal> {
                 match word {
                     #naming

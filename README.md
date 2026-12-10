@@ -99,13 +99,24 @@ are Rust variants; every other word is held in one arm of
 enum Role { Direction(Domain), Design(Domain), Added(OpenEnumAdded<Role, Domain>) }
 ```
 
-An added value is written exactly as a fixed one is, `Operation.Commit`. A
-fixed word always reads as its fixed variant, so a value has one spelling and
-one identity, and `OpenEnumAdded` is made only through
-`OpenEnumAdding::adding`, which refuses a fixed word. Reading checks the
-word's form alone, a `VariantName`: an ASCII capital, then ASCII letters and
-digits. Whether a word was ever added is asked of the words a Nexus keeps,
-`OpenEnumVariants<E>`, through `OpenEnumRegistering<E>`.
+A word in an open enum's position is one of two kinds, told apart by its
+initial. A capitalized word is a fixed variant, written as a variant is,
+`System` or `Design.System`. An uncapitalized word is a camel ID, a minted
+word, written bare with no variant head and made only through
+`OpenEnumAdding::adding`: an ASCII lower-case letter, then ASCII letters and
+digits (`weaving`, `ethosOne`, `criomOS2`), a `CamelId`. Both are values of the
+open enum, and a minted word can never equal a fixed one, since their initials
+differ. A capitalized word that is not a fixed variant is refused when read,
+as an unknown variant (`ErrorKind::Variant`).
+
+An open enum that carries nothing writes a minted word bare, `weaving`, and
+reads it back as the added arm. An open enum whose variants carry a type has no
+written form yet for a minted word, so it mints none: making or reading its
+added arm is refused, `OpenEnumRefusal::CarriedMintHasNoForm` (`OpenEnum::MINTING`
+is `OpenEnumMinting::Unformed` there), while its fixed variants read and write
+as `Design.System` does. Reading checks the word's form alone. Whether a word
+was ever added is asked of the words a Nexus keeps, `OpenEnumVariants<E>`,
+through `OpenEnumRegistering<E>`.
 
 ## Anatomy
 

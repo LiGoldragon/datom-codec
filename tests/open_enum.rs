@@ -1,12 +1,14 @@
-//! An open enum takes a variant added while the system runs. A fixed word
-//! reads as its fixed variant and any other well-formed capitalized word as
-//! the added arm; an added value is written exactly as a fixed one is; and the
-//! words a Nexus keeps admit only what was fixed or added.
+//! An open enum takes a variant added while the system runs. A capitalized
+//! word is a fixed variant, and an uncapitalized word is a minted camel ID,
+//! written bare and read back as the added arm; a capitalized word that is not
+//! fixed is refused when read. An open enum whose variants carry a type mints
+//! no word yet, and still writes and reads its fixed variants. The words a
+//! Nexus keeps admit only what was fixed or added.
 
 use datom_codec::{
-    Actualizing, Branchable, Budget, Composing, Compositional, Datomizable, ErrorKind, OpenEnum,
-    OpenEnumAdded, OpenEnumAdding, OpenEnumRefusal, OpenEnumRegistering, OpenEnumVariants, Path,
-    Potential, VariantName,
+    Actualizing, Branchable, Budget, CamelId, Composing, Compositional, Datomizable, ErrorKind,
+    OpenEnum, OpenEnumAdded, OpenEnumAdding, OpenEnumMinting, OpenEnumRefusal, OpenEnumRegistering,
+    OpenEnumVariants, Path, Potential,
 };
 use protos::{Protosizable, ReaderBudget, Textualizable};
 
@@ -65,81 +67,98 @@ fn domain(word: &str) -> Domain {
 }
 
 #[test]
-fn a_fixed_word_names_its_fixed_variant_and_any_other_the_added_arm() {
+fn a_fixed_word_names_its_fixed_variant_and_a_camel_id_the_added_arm() {
     assert_eq!(Domain::named("System", ()), Ok(Domain::System));
     assert_eq!(
         Role::named("Design", Domain::System),
         Ok(Role::Design(Domain::System))
     );
-    let commit = domain("Commit");
+    let commit = domain("commit");
     assert!(matches!(commit, Domain::Added(_)));
-    assert_eq!(commit.variant_name(), "Commit");
+    assert_eq!(commit.variant_name(), "commit");
     let role = Role::named("Operation", commit.clone()).unwrap();
     assert_eq!(role, Role::Operation(commit.clone()));
-    let research = Role::named("Research", domain("EthosOne")).unwrap();
-    assert!(matches!(research, Role::Added(_)));
-    assert_eq!(research.variant_name(), "Research");
-    assert_eq!(research.carried(), &domain("EthosOne"));
     assert_eq!(
         Role::FIXED,
         ["Direction", "Design", "Code", "Audit", "Operation"]
     );
     assert_eq!(Domain::FIXED, ["System"]);
     assert!(Lone::FIXED.is_empty());
-    assert_eq!(Lone::named("Only", ()).unwrap().variant_name(), "Only");
+    assert_eq!(Lone::named("only", ()).unwrap().variant_name(), "only");
+    assert_eq!(Domain::MINTING, OpenEnumMinting::Bare);
+    assert_eq!(Role::MINTING, OpenEnumMinting::Unformed);
 }
 
 #[test]
-fn a_word_is_an_ascii_capital_then_ascii_letters_and_digits() {
+fn a_minted_word_is_an_ascii_lowercase_then_ascii_letters_and_digits() {
     assert_eq!(Domain::named("", ()), Err(OpenEnumRefusal::Empty));
     assert_eq!(
-        Domain::named("system", ()),
-        Err(OpenEnumRefusal::InitialNotCapital("system".to_owned()))
+        Domain::named("Commit", ()),
+        Err(OpenEnumRefusal::InitialNotLowercase("Commit".to_owned()))
     );
     assert_eq!(
-        Domain::named("Ethos.One", ()),
-        Err(OpenEnumRefusal::NotLetterOrDigit("Ethos.One".to_owned()))
+        Domain::named("1commit", ()),
+        Err(OpenEnumRefusal::InitialNotLowercase("1commit".to_owned()))
     );
     assert_eq!(
-        Domain::named("Ethos One", ()),
-        Err(OpenEnumRefusal::NotLetterOrDigit("Ethos One".to_owned()))
-    );
-    assert!(Domain::named("CriomOS", ()).is_ok());
-    assert!(Domain::named("Nexus1", ()).is_ok());
-    assert_eq!(
-        "Écrit".parse::<VariantName>(),
-        Err(OpenEnumRefusal::InitialNotCapital("Écrit".to_owned()))
+        Domain::named("ethos.one", ()),
+        Err(OpenEnumRefusal::NotLetterOrDigit("ethos.one".to_owned()))
     );
     assert_eq!(
-        "CriomOS".parse::<VariantName>().unwrap().to_string(),
-        "CriomOS"
+        Domain::named("ethos one", ()),
+        Err(OpenEnumRefusal::NotLetterOrDigit("ethos one".to_owned()))
+    );
+    assert_eq!(
+        Domain::named("ethos_one", ()),
+        Err(OpenEnumRefusal::NotLetterOrDigit("ethos_one".to_owned()))
+    );
+    assert!(Domain::named("criomOS2", ()).is_ok());
+    assert!(Domain::named("weaving", ()).is_ok());
+    assert_eq!(
+        "écrit".parse::<CamelId>(),
+        Err(OpenEnumRefusal::InitialNotLowercase("écrit".to_owned()))
+    );
+    assert_eq!(
+        "criomOS2".parse::<CamelId>().unwrap().to_string(),
+        "criomOS2"
     );
 }
 
 #[test]
-fn a_fixed_word_is_never_made_as_an_added_one() {
+fn a_capitalized_word_is_never_made_as_an_added_one() {
     assert_eq!(
         <OpenEnumAdded<Domain, ()> as OpenEnumAdding<Domain, ()>>::adding("System", ()),
-        Err(OpenEnumRefusal::Fixed("System".to_owned()))
+        Err(OpenEnumRefusal::InitialNotLowercase("System".to_owned()))
+    );
+    let added =
+        <OpenEnumAdded<Domain, ()> as OpenEnumAdding<Domain, ()>>::adding("review", ()).unwrap();
+    assert_eq!(added.variant_name().as_ref(), "review");
+    assert_eq!(added.carried(), &());
+}
+
+#[test]
+fn a_minted_word_of_an_open_enum_carrying_a_type_has_no_form_yet() {
+    assert_eq!(
+        Role::named("review", Domain::System),
+        Err(OpenEnumRefusal::CarriedMintHasNoForm("review".to_owned()))
     );
     assert_eq!(
         <OpenEnumAdded<Role, Domain> as OpenEnumAdding<Role, Domain>>::adding(
-            "Design",
+            "review",
             Domain::System
         ),
-        Err(OpenEnumRefusal::Fixed("Design".to_owned()))
+        Err(OpenEnumRefusal::CarriedMintHasNoForm("review".to_owned()))
     );
-    let added = <OpenEnumAdded<Role, Domain> as OpenEnumAdding<Role, Domain>>::adding(
-        "Review",
-        Domain::System,
-    )
-    .unwrap();
-    assert_eq!(added.variant_name().as_ref(), "Review");
-    assert_eq!(added.carried(), &Domain::System);
+    let mut roles = OpenEnumVariants::<Role>::default();
+    assert_eq!(
+        roles.add("review"),
+        Err(OpenEnumRefusal::CarriedMintHasNoForm("review".to_owned()))
+    );
+    assert!(roles.added().is_empty());
 }
 
 #[test]
-fn an_added_value_is_written_and_read_as_a_fixed_one_is() {
+fn a_minted_word_is_written_bare_and_a_fixed_one_as_a_variant_is() {
     for (value, text) in [
         (
             Faculty {
@@ -150,17 +169,17 @@ fn an_added_value_is_written_and_read_as_a_fixed_one_is() {
         ),
         (
             Faculty {
-                role: Role::named("Operation", domain("Commit")).unwrap(),
-                domain: domain("Commit"),
+                role: Role::Operation(domain("commit")),
+                domain: domain("commit"),
             },
-            "{ Operation.Commit\n  Commit }",
+            "{ Operation.commit\n  commit }",
         ),
         (
             Faculty {
-                role: Role::named("Research", domain("EthosOne")).unwrap(),
-                domain: domain("CriomOS"),
+                role: Role::Code(domain("ethosOne")),
+                domain: domain("criomOS2"),
             },
-            "{ Research.EthosOne\n  CriomOS }",
+            "{ Code.ethosOne\n  criomOS2 }",
         ),
     ] {
         assert_eq!(value.text(), text);
@@ -168,19 +187,44 @@ fn an_added_value_is_written_and_read_as_a_fixed_one_is() {
         assert_eq!(Faculty::read(&text.replace("\n  ", " ")).unwrap(), value);
     }
     assert_eq!(Domain::read("System").unwrap(), Domain::System);
-    assert_eq!(Domain::read("Commit").unwrap(), domain("Commit"));
+    assert_eq!(Domain::read("commit").unwrap(), domain("commit"));
+    assert_eq!(domain("weaving").text(), "weaving");
+    assert_eq!(
+        Lone::read("only").unwrap(),
+        Lone::named("only", ()).unwrap()
+    );
 }
 
 #[test]
-fn reading_checks_the_form_of_a_word_alone() {
-    let error = Domain::read("commit").unwrap_err();
+fn reading_refuses_a_capitalized_word_that_is_not_fixed() {
+    let error = Domain::read("Commit").unwrap_err();
     assert_eq!(
         error.kind,
         ErrorKind::Variant {
             expected: "Domain".to_owned(),
-            found: "commit".to_owned(),
+            found: "Commit".to_owned(),
         }
     );
+    let error = Role::read("Review.System").unwrap_err();
+    assert_eq!(
+        error.kind,
+        ErrorKind::Variant {
+            expected: "Role".to_owned(),
+            found: "Review".to_owned(),
+        }
+    );
+    let error = Lone::read("Only").unwrap_err();
+    assert!(matches!(error.kind, ErrorKind::Variant { .. }), "{error:?}");
+    let error = Domain::read("Operation.System").unwrap_err();
+    assert!(matches!(error.kind, ErrorKind::Form { .. }), "{error:?}");
+    let error = Role::read("Design").unwrap_err();
+    assert!(matches!(error.kind, ErrorKind::Form { .. }), "{error:?}");
+    let error = Role::read("Design.Commit").unwrap_err();
+    assert!(matches!(error.kind, ErrorKind::Variant { .. }), "{error:?}");
+}
+
+#[test]
+fn reading_an_open_enum_carrying_a_type_refuses_a_minted_word() {
     let error = Role::read("review.System").unwrap_err();
     assert_eq!(
         error.kind,
@@ -189,22 +233,24 @@ fn reading_checks_the_form_of_a_word_alone() {
             found: "review".to_owned(),
         }
     );
-    let error = Domain::read("Operation.System").unwrap_err();
-    assert!(matches!(error.kind, ErrorKind::Form { .. }), "{error:?}");
-    let error = Role::read("Design").unwrap_err();
-    assert!(matches!(error.kind, ErrorKind::Form { .. }), "{error:?}");
-    let error = Role::read("Design.system").unwrap_err();
-    assert!(matches!(error.kind, ErrorKind::Variant { .. }), "{error:?}");
+    assert_eq!(
+        Role::read("Design.System").unwrap(),
+        Role::Design(Domain::System)
+    );
+    assert_eq!(
+        Role::read("Design.commit").unwrap(),
+        Role::Design(domain("commit"))
+    );
 }
 
 #[test]
-fn a_variant_name_is_written_bare_and_read_checked() {
-    let name: VariantName = "EthosOne".parse().unwrap();
-    assert_eq!(name.text(), "EthosOne");
-    assert_eq!(VariantName::read("EthosOne").unwrap(), name);
-    let error = VariantName::read("ethosOne").unwrap_err();
+fn a_camel_id_is_written_bare_and_read_checked() {
+    let name: CamelId = "ethosOne".parse().unwrap();
+    assert_eq!(name.text(), "ethosOne");
+    assert_eq!(CamelId::read("ethosOne").unwrap(), name);
+    let error = CamelId::read("EthosOne").unwrap_err();
     assert!(matches!(error.kind, ErrorKind::Value { .. }), "{error:?}");
-    let error = VariantName::read("{ EthosOne }").unwrap_err();
+    let error = CamelId::read("{ ethosOne }").unwrap_err();
     assert!(matches!(error.kind, ErrorKind::Form { .. }), "{error:?}");
 }
 
@@ -212,38 +258,33 @@ fn a_variant_name_is_written_bare_and_read_checked() {
 fn the_kept_words_admit_only_what_is_fixed_or_added() {
     let mut domains = OpenEnumVariants::<Domain>::default();
     assert!(domains.holds("System"));
-    assert!(!domains.holds("Commit"));
+    assert!(!domains.holds("commit"));
     assert_eq!(domains.admits(&Domain::System), Ok(()));
     assert_eq!(
-        domains.admits(&domain("Commit")),
-        Err(OpenEnumRefusal::NeverAdded("Commit".to_owned()))
+        domains.admits(&domain("commit")),
+        Err(OpenEnumRefusal::NeverAdded("commit".to_owned()))
     );
-    assert_eq!(domains.add("Commit"), Ok(()));
-    assert_eq!(domains.admits(&domain("Commit")), Ok(()));
+    assert_eq!(domains.add("commit"), Ok(()));
+    assert_eq!(domains.admits(&domain("commit")), Ok(()));
     assert_eq!(
-        domains.add("Commit"),
-        Err(OpenEnumRefusal::AlreadyAdded("Commit".to_owned()))
+        domains.add("commit"),
+        Err(OpenEnumRefusal::AlreadyAdded("commit".to_owned()))
     );
     assert_eq!(
         domains.add("System"),
-        Err(OpenEnumRefusal::Fixed("System".to_owned()))
+        Err(OpenEnumRefusal::InitialNotLowercase("System".to_owned()))
     );
     assert_eq!(
-        domains.add("commit"),
-        Err(OpenEnumRefusal::InitialNotCapital("commit".to_owned()))
+        domains.add("Commit"),
+        Err(OpenEnumRefusal::InitialNotLowercase("Commit".to_owned()))
     );
-    assert_eq!(domains.add("EthosOne"), Ok(()));
+    assert_eq!(domains.add("ethosOne"), Ok(()));
     let added: Vec<&str> = domains.added().iter().map(AsRef::as_ref).collect();
-    assert_eq!(added, ["Commit", "EthosOne"]);
+    assert_eq!(added, ["commit", "ethosOne"]);
 
     let roles = OpenEnumVariants::<Role>::default();
-    let research = Role::named("Research", Domain::System).unwrap();
     assert_eq!(
-        roles.admits(&research),
-        Err(OpenEnumRefusal::NeverAdded("Research".to_owned()))
-    );
-    assert_eq!(
-        roles.admits(&Role::Design(domain("Unadded"))),
+        roles.admits(&Role::Design(domain("unadded"))),
         Ok(()),
         "a role's own word is looked at, not what it carries"
     );

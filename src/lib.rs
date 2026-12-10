@@ -30,8 +30,8 @@ pub use core::{
 pub use decimal::{Decimal, DecimalRefusing, Decimating};
 pub use derive::{Compositional, Datomizable, OpenEnum};
 pub use open_enum::{
-    OpenEnum, OpenEnumAdded, OpenEnumAdding, OpenEnumRefusal, OpenEnumRegistering,
-    OpenEnumVariants, VariantName,
+    CamelId, OpenEnum, OpenEnumAdded, OpenEnumAdding, OpenEnumMinting, OpenEnumRefusal,
+    OpenEnumRegistering, OpenEnumVariants,
 };
 pub use protos::Symbol;
 pub type Integer = i64;
