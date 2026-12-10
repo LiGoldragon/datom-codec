@@ -492,34 +492,22 @@ impl Composing for protos::Position {
 impl Datomizable for protos::Extent {
     fn datomize(&self, at: Path) -> Datom {
         Datom {
-            path: at.child(1),
+            path: at.clone(),
             form: Form::Struct(vec![
                 Integer::try_from(self.start().get())
                     .expect("Position is bounded by i64::MAX")
-                    .datomize(at.child(1).child(0)),
+                    .datomize(at.child(0)),
                 Integer::try_from(self.end().get())
                     .expect("Position is bounded by i64::MAX")
-                    .datomize(at.child(1).child(1)),
+                    .datomize(at.child(1)),
             ]),
         }
-        .named_variant(at, "Extent")
     }
 }
 impl Composing for protos::Extent {
     fn compose(datom: &Datom, budget: &mut Budget) -> Result<Self, Error> {
-        let (head, body) = datom.variant(budget, "Extent")?;
-        if head != "Extent" {
-            return Err(Error {
-                layer: ErrorLayer::Composition,
-                path: datom.path.clone(),
-                kind: ErrorKind::Variant {
-                    expected: "Extent".into(),
-                    found: head.to_owned(),
-                },
-            });
-        }
-        let (start, end): (i64, i64) = body.compose_positions(budget)?;
-        let Form::Struct(positions) = &body.form else {
+        let (start, end): (i64, i64) = datom.compose_positions(budget)?;
+        let Form::Struct(positions) = &datom.form else {
             unreachable!("compose_positions accepted an Extent struct")
         };
         let start: usize = start.try_into().map_err(|_| Error {
@@ -734,29 +722,17 @@ impl Composing for protos::Problem {
 impl Datomizable for protos::Error {
     fn datomize(&self, at: Path) -> Datom {
         Datom {
-            path: at.child(1),
+            path: at.clone(),
             form: Form::Struct(vec![
-                self.extent.datomize(at.child(1).child(0)),
-                self.problem.datomize(at.child(1).child(1)),
+                self.extent.datomize(at.child(0)),
+                self.problem.datomize(at.child(1)),
             ]),
         }
-        .named_variant(at, "ProtosError")
     }
 }
 impl Composing for protos::Error {
     fn compose(datom: &Datom, budget: &mut Budget) -> Result<Self, Error> {
-        let (head, body) = datom.variant(budget, "ProtosError")?;
-        if head != "ProtosError" {
-            return Err(Error {
-                layer: ErrorLayer::Composition,
-                path: datom.path.clone(),
-                kind: ErrorKind::Variant {
-                    expected: "ProtosError".into(),
-                    found: head.to_owned(),
-                },
-            });
-        }
-        body.compose_positions(budget)
+        datom.compose_positions(budget)
     }
 }
 impl Compositional for protos::Error {

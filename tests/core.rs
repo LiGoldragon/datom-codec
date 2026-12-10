@@ -3,7 +3,9 @@ use datom_codec::{
     ErrorKind, ErrorLayer, ErrorRaising, Form, Path, Potential, PotentialExtenting,
     ProtosExtenting, Scalar,
 };
-use protos::{ExtentAccess, PositionAccess, Protosizable, ReaderBudget, Textualizable};
+use protos::{
+    Compactable, ExtentAccess, PositionAccess, Protosizable, ReaderBudget, Textualizable,
+};
 
 #[derive(Debug, PartialEq, Composing, Datomizable)]
 struct Score {
@@ -135,16 +137,8 @@ fn protos_position_is_a_bounded_integer_datom_intrinsic() {
 #[test]
 fn extent_conversion_refusals_name_the_offending_position() {
     for (text, path, extent) in [
-        (
-            "Extent.{ -1 2 }",
-            vec![1, 0],
-            protos::Extent::from_offsets(9, 11),
-        ),
-        (
-            "Extent.{ 1 -2 }",
-            vec![1, 1],
-            protos::Extent::from_offsets(11, 13),
-        ),
+        ("{ -1 2 }", vec![0], protos::Extent::from_offsets(2, 4)),
+        ("{ 1 -2 }", vec![1], protos::Extent::from_offsets(4, 6)),
     ] {
         let mut potential = Potential::<protos::Extent>::from(text);
         let error = potential
@@ -166,7 +160,7 @@ fn extent_conversion_refusals_name_the_offending_position() {
 
 #[test]
 fn an_extent_refuses_an_end_before_its_start() {
-    let mut potential = Potential::<protos::Extent>::from("Extent.{ 2 1 }");
+    let mut potential = Potential::<protos::Extent>::from("{ 2 1 }");
     let error = potential
         .actualize(&mut Budget {
             remaining: 8,
@@ -175,10 +169,10 @@ fn an_extent_refuses_an_end_before_its_start() {
             maximum_depth: 4_096,
         })
         .unwrap_err();
-    assert_eq!(error.path, vec![1, 1]);
+    assert_eq!(error.path, vec![1]);
     assert_eq!(
         potential.reader_extent(&error.path),
-        Some(protos::Extent::from_offsets(11, 12))
+        Some(protos::Extent::from_offsets(4, 5))
     );
     assert_eq!(
         error.kind,
@@ -187,7 +181,7 @@ fn an_extent_refuses_an_end_before_its_start() {
             value: "1".into(),
         }
     );
-    for text in ["Extent.{ 2 2 }", "Extent.{ 2 3 }"] {
+    for text in ["{ 2 2 }", "{ 2 3 }"] {
         Potential::<protos::Extent>::from(text)
             .actualize(&mut Budget {
                 remaining: 8,
@@ -1301,6 +1295,84 @@ fn white_brackets_are_literal_string_content_but_not_datom_enclosures() {
                 .actualize(&mut budget)
                 .unwrap(),
             literal
+        );
+    }
+}
+
+#[test]
+fn error_extent_and_protos_error_are_bare_structs() {
+    let budget = || Budget {
+        remaining: 30,
+        reader: ReaderBudget::try_from(256).unwrap(),
+        depth: 0,
+        maximum_depth: 4_096,
+    };
+    let error = Error {
+        layer: ErrorLayer::Composition,
+        path: vec![1],
+        kind: ErrorKind::Value {
+            expected: "Integer".into(),
+            value: "x".into(),
+        },
+    };
+    let text = "{ Composition [ 1 ] Value.{ Integer x } }";
+    assert_eq!(error.datomize(vec![]).protosize().compact(), text);
+    assert_eq!(
+        Potential::<Error>::from(text)
+            .actualize(&mut budget())
+            .unwrap(),
+        error
+    );
+
+    let extent = protos::Extent::from_offsets(2, 3);
+    assert_eq!(extent.datomize(vec![]).protosize().compact(), "{ 2 3 }");
+    assert_eq!(
+        Potential::<protos::Extent>::from("{ 2 3 }")
+            .actualize(&mut budget())
+            .unwrap(),
+        extent
+    );
+
+    let protos_error = protos::Error {
+        extent: protos::Extent::from_offsets(0, 1),
+        problem: protos::Problem::Empty,
+    };
+    let text = "{ { 0 1 } Empty }";
+    assert_eq!(protos_error.datomize(vec![]).protosize().compact(), text);
+    assert_eq!(
+        Potential::<protos::Error>::from(text)
+            .actualize(&mut budget())
+            .unwrap(),
+        protos_error
+    );
+}
+
+#[test]
+fn headed_error_extent_and_protos_error_are_refused_as_a_form_mismatch() {
+    let budget = || Budget {
+        remaining: 30,
+        reader: ReaderBudget::try_from(256).unwrap(),
+        depth: 0,
+        maximum_depth: 4_096,
+    };
+    for error in [
+        Potential::<Error>::from("Error.{ Composition [ 1 ] Value.{ Integer x } }")
+            .actualize(&mut budget())
+            .unwrap_err(),
+        Potential::<protos::Extent>::from("Extent.{ 2 3 }")
+            .actualize(&mut budget())
+            .unwrap_err(),
+        Potential::<protos::Error>::from("ProtosError.{ { 0 1 } Empty }")
+            .actualize(&mut budget())
+            .unwrap_err(),
+    ] {
+        assert_eq!(error.path, Vec::<i64>::new());
+        assert_eq!(
+            error.kind,
+            ErrorKind::Form {
+                expected: "Struct".into(),
+                found: "Variant".into(),
+            }
         );
     }
 }

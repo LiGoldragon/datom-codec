@@ -74,11 +74,12 @@ An `Error` names the layer that raised it â€” `Protos`, `Datom`, `Composition` â
 the path of the datom where it arose, and its kind: `Budget`, `Structural`,
 `Form`, `Arity`, `Value`, `Variant`. Errors are themselves datomizable, and
 `Potential::reader_extent(path)` resolves an error's path back to the protos
-node, and so to the extent in the text.
+node, and so to the extent in the text. An `Error`, like `protos::Extent` and
+`protos::Error`, is a struct and is written without a head: `{ 2 3 }`.
 
 ```
 [ 1 x ]                        ; read as Vector<Integer>
-Error.{ Composition [ 1 ] Value.{ Integer x } }
+{ Composition [ 1 ] Value.{ Integer x } }
 ```
 
 ## Budget

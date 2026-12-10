@@ -393,14 +393,13 @@ impl Composing for ErrorKind {
 impl Datomizable for Error {
     fn datomize(&self, at: Path) -> Datom {
         Datom {
-            path: at.child(1),
+            path: at.clone(),
             form: Form::Struct(vec![
-                self.layer.datomize(at.child(1).child(0)),
-                self.path.datomize(at.child(1).child(1)),
-                self.kind.datomize(at.child(1).child(2)),
+                self.layer.datomize(at.child(0)),
+                self.path.datomize(at.child(1)),
+                self.kind.datomize(at.child(2)),
             ]),
         }
-        .named_variant(at, "Error")
     }
 }
 impl Compositional for Error {
@@ -415,17 +414,7 @@ impl Compositional for Error {
 }
 impl Composing for Error {
     fn compose(datom: &Datom, budget: &mut Budget) -> Result<Self, Error> {
-        let (head, body) = datom.variant(budget, "Error")?;
-        if head != "Error" {
-            return Err(Error::composition(
-                datom.path.clone(),
-                ErrorKind::Variant {
-                    expected: "Error".into(),
-                    found: head.to_owned(),
-                },
-            ));
-        }
-        body.compose_positions(budget)
+        datom.compose_positions(budget)
     }
 }
 

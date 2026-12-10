@@ -1,5 +1,25 @@
 # Upgrades
 
+## 0.36.0 (derive 0.33.0)
+
+The text of three hand-written types changes: they are structs, and a struct
+carries no head, as a derived struct never did. A head is a variant's alone.
+
+- `datom_codec::Error` is written `{ Composition [ 1 ] Value.{ Integer x } }`,
+  not `Error.{ Composition [ 1 ] Value.{ Integer x } }`.
+- `protos::Extent` is written `{ 2 3 }`, not `Extent.{ 2 3 }`.
+- `protos::Error` is written `{ { 0 1 } Empty }`, not `ProtosError.{ { 0 1 } Empty }`.
+
+Each is a plain struct datom at its own path, so its children sit at
+`child(0)`, `child(1)` and, for `Error`, `child(2)`; a refusal inside an
+`Extent` is at `[0]` or `[1]`, no longer `[1, 0]` or `[1, 1]`. The headed forms
+are refused as a form mismatch (expected `Struct`, found `Variant`), as any
+struct refuses a variant. Each type's validation is unchanged.
+
+To deploy: repin datom-codec to this release. Any stored or expected text of an
+error or an extent drops the head; a headed text no longer reads. Any expected
+error path inside an `Extent` loses its leading `1`.
+
 ## 0.35.0 (derive 0.33.0)
 
 Open enums: an enum that takes a variant added while the system runs. Every
