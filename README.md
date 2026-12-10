@@ -26,8 +26,15 @@ body), `Bare`, or `String` (guillemets). A datom's path
 is where it sits: a struct's or vector's child *i* is at `child(i)`, and a
 variant's body is at `child(1)`, the convention protos states.
 
-Parentheses are reserved outside guillemets. A parenthesized form is refused,
-not read as a string. Inside guillemets, parentheses are literal content.
+A datom has no parenthesis and no enclosure beyond `{ }` and `[ ]`. Protos 0.36
+reads `( )` as the `Yielding` enclosure, and `⟨ ⟩`, `⟬ ⟭`, `⟪ ⟫`, `‹ ›`, `⦃ ⦄`,
+`⦅ ⦆` as enclosures of structures, as it reads `< >` and `⟦ ⟧`; a datom refuses
+each of them where it is read as a form, never reading it as a string. A
+parenthesis is refused with `Form { expected: "Datom boundary", found:
+"Parentheses" }`; every other is refused with `Form { expected: "Datom
+enclosure", found: <the enclosure's name> }` (`Directional`, `Formal`,
+`Faceted`, `Shielded`, `Nested`, `Glancing`, `Ceremonial`, `Enveloping`).
+Inside guillemets, every such glyph is literal content.
 
 What a structure means — struct, vector, string, integer, decimal, variant — is
 said by the position it sits in, never by the structure alone. `3.14` is a

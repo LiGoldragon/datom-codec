@@ -33,7 +33,6 @@ impl<'a> Building<'a> for Builder<'a> {
                     }),
                     Form::String(content) => builder.values.push(protos::Protos::Opaque {
                         extent: protos::Extent::from_offsets(0, 0),
-                        boundary: protos::Boundary::Guillemets,
                         content: content.clone(),
                     }),
                     Form::Variant(head, body) => {
@@ -42,9 +41,9 @@ impl<'a> Building<'a> for Builder<'a> {
                     }
                     Form::Struct(children) | Form::Vector(children) => {
                         let enclosure = if matches!(&datom.form, Form::Struct(_)) {
-                            protos::Enclosure::Braced
+                            protos::Enclosure::Articulated
                         } else {
-                            protos::Enclosure::Bracketed
+                            protos::Enclosure::Orderly
                         };
                         builder
                             .work

@@ -1,5 +1,29 @@
 # Upgrades
 
+## 0.39.0
+
+Protos is pinned at 0.36.0 (`c5127227922ed4cb827491f3125ca9e7fd93ed8d`), which
+requires this release: datom-codec 0.38.0 does not build against it.
+
+- A parenthesis is no longer opaque text: Protos reads `( )` as the `Yielding`
+  enclosure. A datom still has no parenthesis, and refuses it where it
+  refused the opaque one, with the same error (`Form { expected: "Datom
+  boundary", found: "Parentheses" }`), at the enclosure's path.
+- Six more glyph pairs are enclosures in Protos 0.36.0: `⟨ ⟩`, `⟬ ⟭`, `⟪ ⟫`,
+  `‹ ›`, `⦃ ⦄`, `⦅ ⦆`. A datom has no meaning for them and refuses each
+  where a form is read, as it refuses `< >` and `⟦ ⟧`: `Form { expected:
+  "Datom enclosure", found: <name> }`, the name being the enclosure's, now
+  `Directional` and `Formal` for the angle and white bracket (formerly
+  `Angled` and `WhiteBracketed`) and `Faceted`, `Shielded`, `Nested`,
+  `Glancing`, `Ceremonial`, `Enveloping` for the new ones.
+- The `found` names in these errors changed with Protos' renaming; a consumer
+  that matches `found == "Angled"` or `"WhiteBracketed"` matches `"Directional"`
+  and `"Formal"`.
+
+To deploy: repin protos to 0.36.0 and datom-codec to this release; repin
+datom-codec's consumers together, since Protos 0.36.0 renames `Enclosure`'s
+variants and drops `boundary` from `Protos::Opaque`.
+
 ## 0.38.0 (derive 0.35.0)
 
 Open enums: a minted word is an uncapitalized camel ID, written bare. A word in

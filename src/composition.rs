@@ -44,32 +44,28 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                             path,
                             form: Form::Bare(text.clone()),
                         }),
-                        protos::Protos::Opaque {
-                            boundary: protos::Boundary::Guillemets,
-                            content,
-                            ..
-                        } => former.values.push(Datom {
+                        protos::Protos::Opaque { content, .. } => former.values.push(Datom {
                             path,
                             form: Form::String(content.clone()),
                         }),
-                        protos::Protos::Opaque {
-                            boundary: protos::Boundary::Parentheses,
+                        protos::Protos::Enclosed {
+                            enclosure: protos::Enclosure::Yielding,
                             ..
                         } => return Err(Self::reject_parentheses(path)),
                         protos::Protos::Enclosed {
-                            enclosure: protos::Enclosure::Braced,
+                            enclosure: protos::Enclosure::Articulated,
                             children,
                             ..
                         }
                         | protos::Protos::Enclosed {
-                            enclosure: protos::Enclosure::Bracketed,
+                            enclosure: protos::Enclosure::Orderly,
                             children,
                             ..
                         } => {
                             let structure = matches!(
                                 protos,
                                 protos::Protos::Enclosed {
-                                    enclosure: protos::Enclosure::Braced,
+                                    enclosure: protos::Enclosure::Articulated,
                                     ..
                                 }
                             );
@@ -88,8 +84,15 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                         }
                         protos::Protos::Enclosed {
                             enclosure:
-                                enclosure @ (protos::Enclosure::Angled
-                                | protos::Enclosure::WhiteBracketed),
+                                enclosure @ (protos::Enclosure::Directional
+                                | protos::Enclosure::Formal
+                                | protos::Enclosure::Echoing
+                                | protos::Enclosure::Faceted
+                                | protos::Enclosure::Shielded
+                                | protos::Enclosure::Nested
+                                | protos::Enclosure::Glancing
+                                | protos::Enclosure::Ceremonial
+                                | protos::Enclosure::Enveloping),
                             ..
                         } => {
                             return Err(Error {
@@ -177,8 +180,8 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
         let mut work = vec![root];
         while let Some(node) = work.pop() {
             match node {
-                protos::Protos::Opaque {
-                    boundary: protos::Boundary::Parentheses,
+                protos::Protos::Enclosed {
+                    enclosure: protos::Enclosure::Yielding,
                     ..
                 } => return Err(Self::reject_parentheses(path.clone())),
                 protos::Protos::Headed {

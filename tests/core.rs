@@ -723,7 +723,7 @@ fn datom_refuses_non_datom_structural_forms() {
     assert!(matches!(
         angled.kind,
         ErrorKind::Form { ref expected, ref found }
-            if expected == "Datom enclosure" && found == "Angled"
+            if expected == "Datom enclosure" && found == "Directional"
     ));
 
     let positions = Potential::<Pair>::from("Values.[ 1 2 ]")
@@ -787,8 +787,10 @@ fn strings_quote_delimiters_and_keep_bare_separators() {
 fn parenthesized_forms_are_refused_at_the_datom_boundary() {
     for (text, path, refused) in [
         ("(root (nested))", Path::root(), "(root (nested))"),
+        ("( a )", Path::root(), "( a )"),
         ("{ ok [ (nested) ] }", vec![1, 0], "(nested)"),
         ("Some.(payload)", vec![1], "(payload)"),
+        ("Some.( payload )", vec![1], "( payload )"),
         ("{ ok Head!{ (payload) } }", vec![1], "Head!{ (payload) }"),
         (
             "Head:Inner<(constraint)>.value",
@@ -825,10 +827,51 @@ fn parenthesized_forms_are_refused_at_the_datom_boundary() {
 }
 
 #[test]
+fn datom_refuses_the_enclosures_it_has_no_meaning_for() {
+    for (text, path, refused, enclosure) in [
+        ("⦃ a b ⦄", Path::root(), "⦃ a b ⦄", "Ceremonial"),
+        ("[ 1 ⟨ 2 ⟩ ]", vec![1], "⟨ 2 ⟩", "Faceted"),
+        ("Some.⦅ x ⦆", vec![1], "⦅ x ⦆", "Enveloping"),
+        ("⟬ a ⟭", Path::root(), "⟬ a ⟭", "Shielded"),
+        ("⟪ a ⟫", Path::root(), "⟪ a ⟫", "Nested"),
+        ("‹ a ›", Path::root(), "‹ a ›", "Glancing"),
+    ] {
+        let mut potential = Potential::<String>::from(text);
+        let mut budget = Budget {
+            remaining: 32,
+            reader: ReaderBudget::try_from(128).unwrap(),
+            depth: 0,
+            maximum_depth: 4_096,
+        };
+        let error = potential.actualize(&mut budget).unwrap_err();
+        assert_eq!(error.layer, ErrorLayer::Datom, "{text}");
+        assert_eq!(error.path, path, "{text}");
+        assert_eq!(
+            error.kind,
+            ErrorKind::Form {
+                expected: "Datom enclosure".into(),
+                found: enclosure.into(),
+            },
+            "{text}"
+        );
+        let extent = potential.reader_extent(&error.path).unwrap();
+        assert_eq!(
+            &text[extent.start().get()..extent.end().get()],
+            refused,
+            "{text}"
+        );
+        assert_eq!(budget.remaining, 32, "{text}: no typed composition");
+    }
+}
+
+#[test]
 fn datom_rejects_parentheses_without_changing_the_protos_reader() {
-    for text in ["(retained)", "Head:(retained)"] {
+    for (text, printed) in [
+        ("(retained)", "( retained )"),
+        ("Head:(retained)", "Head:( retained )"),
+    ] {
         let protos = text.protosize().expect("Protos retains this boundary");
-        assert_eq!(protos.textualize(), text);
+        assert_eq!(protos.textualize(), printed);
         assert_eq!(
             protos.datom_form(Path::root()).unwrap_err().layer,
             ErrorLayer::Datom
@@ -993,7 +1036,7 @@ fn datom_errors_round_trip_with_their_raising_layer() {
         path: vec![1, 0],
         kind: ErrorKind::Form {
             expected: "Datom enclosure".into(),
-            found: "Angled".into(),
+            found: "Directional".into(),
         },
     };
     let text = error.datomize(Path::root()).protosize().textualize();
@@ -1305,7 +1348,7 @@ fn white_brackets_are_literal_string_content_but_not_datom_enclosures() {
         error.kind,
         ErrorKind::Form {
             expected: "Datom enclosure".into(),
-            found: "WhiteBracketed".into(),
+            found: "Formal".into(),
         }
     );
 
