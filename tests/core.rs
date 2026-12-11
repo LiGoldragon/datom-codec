@@ -1324,10 +1324,7 @@ fn nested_projection_carries_the_extents_of_its_vertical_print() {
     };
     let projected = datom.protosize();
     let text = projected.textualize();
-    assert_eq!(
-        text,
-        "Locked.{ 442\n         [ /abs ]\n         «why I hold it» }"
-    );
+    assert_eq!(text, "Locked.{\n  442\n  [ /abs ]\n  «why I hold it» }");
     assert_eq!(text.protosize(), Ok(projected));
 }
 

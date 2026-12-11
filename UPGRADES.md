@@ -1,5 +1,21 @@
 # Upgrades
 
+## 0.40.0
+
+Protos is pinned at 0.37.0 (`e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3`), which
+changes the canonical text of a headed structure that goes vertical: the
+opener stays on the head's line and the elements sit two spaces in from where
+the headed element starts, instead of hanging beneath the first element.
+`Locked.{ 442\n         [ /abs ]\n         «why I hold it» }` is now
+`Locked.{\n  442\n  [ /abs ]\n  «why I hold it» }`; a structure of leaves, such as
+`Locked.{ 442 MyLock }`, stays on one line.
+Nothing else changes: reading is unchanged, and the generated kinds are
+identical.
+
+To deploy: repin protos to 0.37.0 and datom-codec to this release, keeping one
+protos in the graph; reprint every committed text that holds a headed vertical
+print.
+
 ## 0.39.1
 
 The kinds file imports its crate rooted, `:crate:[ Datom Budget Error Form Path

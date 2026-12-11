@@ -2,8 +2,8 @@
   description = "datom-codec — positional typed data over Protos";
 
   inputs = {
-    base.url = "git+https://github.com/LiGoldragon/build-base?ref=refs/heads/txpf-stage-a-protos-0.34.2&rev=b73bc77d4ee1dd22e41acd3533c3c0fbbf54c0da";
-    ethos-zero.url = "github:LiGoldragon/ethos-zero";
+    base.url = "git+https://github.com/LiGoldragon/build-base?ref=refs/heads/main&rev=a019d3d7daedec5f799fbd11ec85b432a36eb15a";
+    ethos-zero.url = "github:LiGoldragon/ethos-zero/31eafca655fc919ed8ef9c7f0fad4f841a9b42ac";
     ethos-zero.inputs.base.follows = "base";
   };
 
