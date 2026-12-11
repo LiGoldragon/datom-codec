@@ -1,5 +1,32 @@
 # Upgrades
 
+## 0.41.0
+
+A map is a datom. `BTreeMap<K, V>` is written as a `⦃ ⦄` enclosure (Protos's
+`Ceremonial`), each entry a headed node in key order, the key's one word as the
+head: `⦃ build.42 deploy.43 ⦄`. An empty map is `⦃⦄`.
+
+- `Form::Map(Vec<Datom>)` is the new form of a map, its entries `Form::Variant`
+  at the map's `child(i)`. A `match` on `Form` takes one more arm.
+- `Keying` is the new trait a key bears: `as_word` gives the word that heads
+  the key's entry, and `from_word` makes the key from the word read. `String`
+  bears it; a newtype over `String` delegates both to its string.
+  `BTreeMap<K, V>` is `Datomizable` and `Composing` for `K: Keying`.
+- `ErrorKind::DuplicateKey { key }` is the new refusal of a key read twice. A
+  `match` on `ErrorKind` takes one more arm.
+- Reading refuses a child that is not headed (`Form`, expected `Variant`) and a
+  head that is not one word (`Value`, expected `map key word`). Writing stays
+  total: a key is written as its compact text, which for a key of one word is
+  that word.
+- `⦃ ⦄` is still refused wherever a map is not expected, but by the position
+  that reads it, as `Form { expected, found: "Map" }` in the Composition layer,
+  no longer as `Form { expected: "Datom enclosure", found: "Ceremonial" }` in the
+  Datom layer. `Datom` forms the enclosure as a map, so the other glyph pairs
+  keep the Datom-layer refusal.
+
+To deploy: bump datom-codec to this release; add the `Map` arm wherever `Form`
+is matched exhaustively and the `DuplicateKey` arm wherever `ErrorKind` is.
+
 ## 0.40.0
 
 Protos is pinned at 0.37.0 (`e1d7e966f5c2fbaa62c6fa543f1717f461eaa2a3`), which

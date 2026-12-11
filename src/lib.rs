@@ -16,6 +16,7 @@ mod composition;
 mod core;
 mod decimal;
 mod dropping;
+mod map;
 mod open_enum;
 mod positional;
 mod projection;
@@ -29,6 +30,7 @@ pub use core::{
 };
 pub use decimal::{Decimal, DecimalRefusing, Decimating};
 pub use derive::{Compositional, Datomizable, OpenEnum};
+pub use map::Keying;
 pub use open_enum::{
     CamelId, OpenEnum, OpenEnumAdded, OpenEnumAdding, OpenEnumMinting, OpenEnumRefusal,
     OpenEnumRegistering, OpenEnumVariants,

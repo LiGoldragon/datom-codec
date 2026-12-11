@@ -11,7 +11,7 @@ const MAXIMUM_FORMING_DEPTH: Integer = 4_096;
 
 enum Forming<'a> {
     Visit(&'a protos::Protos, Path, Integer),
-    Enclosed(Path, bool, usize),
+    Enclosed(Path, fn(Vec<Datom>) -> Form, usize),
     Headed(Path, protos::Symbol),
 }
 struct Former<'a> {
@@ -53,27 +53,21 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                             ..
                         } => return Err(Self::reject_parentheses(path)),
                         protos::Protos::Enclosed {
-                            enclosure: protos::Enclosure::Articulated,
-                            children,
-                            ..
-                        }
-                        | protos::Protos::Enclosed {
-                            enclosure: protos::Enclosure::Orderly,
+                            enclosure:
+                                enclosure @ (protos::Enclosure::Articulated
+                                | protos::Enclosure::Orderly
+                                | protos::Enclosure::Ceremonial),
                             children,
                             ..
                         } => {
-                            let structure = matches!(
-                                protos,
-                                protos::Protos::Enclosed {
-                                    enclosure: protos::Enclosure::Articulated,
-                                    ..
-                                }
-                            );
-                            former.work.push(Forming::Enclosed(
-                                path.clone(),
-                                structure,
-                                children.len(),
-                            ));
+                            let form: fn(Vec<Datom>) -> Form = match enclosure {
+                                protos::Enclosure::Articulated => Form::Struct,
+                                protos::Enclosure::Orderly => Form::Vector,
+                                _ => Form::Map,
+                            };
+                            former
+                                .work
+                                .push(Forming::Enclosed(path.clone(), form, children.len()));
                             for (index, child) in children.iter().enumerate().rev() {
                                 former.work.push(Forming::Visit(
                                     child,
@@ -91,7 +85,6 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                                 | protos::Enclosure::Shielded
                                 | protos::Enclosure::Nested
                                 | protos::Enclosure::Glancing
-                                | protos::Enclosure::Ceremonial
                                 | protos::Enclosure::Enveloping),
                             ..
                         } => {
@@ -140,15 +133,11 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                         }
                     }
                 }
-                Forming::Enclosed(path, structure, count) => {
+                Forming::Enclosed(path, form, count) => {
                     let children = former.values.split_off(former.values.len() - count);
                     former.values.push(Datom {
                         path,
-                        form: if structure {
-                            Form::Struct(children)
-                        } else {
-                            Form::Vector(children)
-                        },
+                        form: form(children),
                     });
                 }
                 Forming::Headed(path, head) => {
@@ -203,7 +192,7 @@ impl DatomForming for protos::Protos {
     }
 }
 
-trait BareStringSyntax {
+pub(crate) trait BareStringSyntax {
     fn is_bare_string(&self) -> bool;
 }
 

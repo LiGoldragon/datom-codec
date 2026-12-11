@@ -39,11 +39,11 @@ impl<'a> Building<'a> for Builder<'a> {
                         builder.work.push(Build::Headed(head.clone()));
                         builder.work.push(Build::Visit(body));
                     }
-                    Form::Struct(children) | Form::Vector(children) => {
-                        let enclosure = if matches!(&datom.form, Form::Struct(_)) {
-                            protos::Enclosure::Articulated
-                        } else {
-                            protos::Enclosure::Orderly
+                    Form::Struct(children) | Form::Vector(children) | Form::Map(children) => {
+                        let enclosure = match &datom.form {
+                            Form::Struct(_) => protos::Enclosure::Articulated,
+                            Form::Vector(_) => protos::Enclosure::Orderly,
+                            _ => protos::Enclosure::Ceremonial,
                         };
                         builder
                             .work

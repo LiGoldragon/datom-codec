@@ -15,6 +15,7 @@ pub struct Datom {
 pub enum Form {
     Struct(Vec<Datom>),
     Vector(Vec<Datom>),
+    Map(Vec<Datom>),
     Variant(Symbol, Box<Datom>),
     Bare(String),
     String(String),
@@ -107,6 +108,7 @@ pub enum ErrorKind {
     Arity { expected: Integer, found: Integer },
     Value { expected: String, value: String },
     Variant { expected: String, found: String },
+    DuplicateKey { key: String },
 }
 pub trait ProtosExtenting {
     fn extent(&self) -> protos::Extent;
@@ -203,6 +205,7 @@ impl Naming for Form {
         match self {
             Form::Struct(_) => "Struct",
             Form::Vector(_) => "Vector",
+            Form::Map(_) => "Map",
             Form::Variant(_, _) => "Variant",
             Form::Bare(_) => "Bare",
             Form::String(_) => "String",
@@ -346,6 +349,9 @@ impl Datomizable for ErrorKind {
                 ]),
             }
             .named_variant(at, "Variant"),
+            Self::DuplicateKey { key } => {
+                key.datomize(at.child(1)).named_variant(at, "DuplicateKey")
+            }
         }
     }
 }
@@ -368,6 +374,9 @@ impl Composing for ErrorKind {
         let (head, body) = datom.variant(budget, "ErrorKind")?;
         match head {
             "Structural" => Ok(Self::Structural(body.compose(budget)?)),
+            "DuplicateKey" => Ok(Self::DuplicateKey {
+                key: body.compose(budget)?,
+            }),
             "Arity" => {
                 let (expected, found) = body.compose_positions(budget)?;
                 Ok(Self::Arity { expected, found })

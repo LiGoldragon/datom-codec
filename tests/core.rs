@@ -829,7 +829,6 @@ fn parenthesized_forms_are_refused_at_the_datom_boundary() {
 #[test]
 fn datom_refuses_the_enclosures_it_has_no_meaning_for() {
     for (text, path, refused, enclosure) in [
-        ("⦃ a b ⦄", Path::root(), "⦃ a b ⦄", "Ceremonial"),
         ("[ 1 ⟨ 2 ⟩ ]", vec![1], "⟨ 2 ⟩", "Faceted"),
         ("Some.⦅ x ⦆", vec![1], "⦅ x ⦆", "Enveloping"),
         ("⟬ a ⟭", Path::root(), "⟬ a ⟭", "Shielded"),

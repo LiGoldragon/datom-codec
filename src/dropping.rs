@@ -20,7 +20,7 @@ impl Drop for Datom {
                     let mut body = *body;
                     forms.push(body.empty_tree());
                 }
-                Form::Struct(children) | Form::Vector(children) => {
+                Form::Struct(children) | Form::Vector(children) | Form::Map(children) => {
                     for mut child in children {
                         forms.push(child.empty_tree());
                     }

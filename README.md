@@ -21,19 +21,21 @@ by protosize, datomize, compose. The ascent is total.
 
 ## The datom
 
-`Datom` is a `Form` at a `Path`: `Struct`, `Vector`, `Variant` (a head and a
-body), `Bare`, or `String` (guillemets). A datom's path
-is where it sits: a struct's or vector's child *i* is at `child(i)`, and a
-variant's body is at `child(1)`, the convention protos states.
+`Datom` is a `Form` at a `Path`: `Struct`, `Vector`, `Map`, `Variant` (a head
+and a body), `Bare`, or `String` (guillemets). A datom's path
+is where it sits: a struct's, vector's or map's child *i* is at `child(i)`, and
+a variant's body is at `child(1)`, the convention protos states.
 
-A datom has no parenthesis and no enclosure beyond `{ }` and `[ ]`. Protos 0.37
-reads `( )` as the `Yielding` enclosure, and `⟨ ⟩`, `⟬ ⟭`, `⟪ ⟫`, `‹ ›`, `⦃ ⦄`,
-`⦅ ⦆` as enclosures of structures, as it reads `< >` and `⟦ ⟧`; a datom refuses
-each of them where it is read as a form, never reading it as a string. A
+A datom has no parenthesis and no enclosure beyond `{ }`, `[ ]` and `⦃ ⦄`.
+Protos 0.37 reads `( )` as the `Yielding` enclosure, and `⟨ ⟩`, `⟬ ⟭`, `⟪ ⟫`,
+`‹ ›`, `⦅ ⦆` as enclosures of structures, as it reads `< >` and `⟦ ⟧`; a datom
+refuses each of them where it is read as a form, never reading it as a string.
+`⦃ ⦄` is the map, and every position that is not a map refuses it, as a
+`Form` error naming `Map`. A
 parenthesis is refused with `Form { expected: "Datom boundary", found:
 "Parentheses" }`; every other is refused with `Form { expected: "Datom
 enclosure", found: <the enclosure's name> }` (`Directional`, `Formal`,
-`Faceted`, `Shielded`, `Nested`, `Glancing`, `Ceremonial`, `Enveloping`).
+`Faceted`, `Shielded`, `Nested`, `Glancing`, `Enveloping`).
 Inside guillemets, every such glyph is literal content.
 
 The canonical print is Protos 0.37's limited mode. When a headed structure
@@ -60,7 +62,7 @@ reads it as the text `3.14`, and an Integer position refuses it.
 field's type is the position's type, a variant carrying nothing is its head
 alone, a single-field variant carries its type's own form, and a multi-field
 variant carries an inline struct. Hand-written impls are reserved to the
-intrinsics: `String`, `i64`, `Decimal`, `bool`, `Vec`, `Option`,
+intrinsics: `String`, `i64`, `Decimal`, `bool`, `Vec`, `BTreeMap`, `Option`,
 `Result`, `Box`, the tuples, and the protos intrinsics, including `Position` and
 the types errors carry.
 
@@ -78,6 +80,30 @@ is `Composable::compose_positions` on the datom, written once. A multi-field
 variant's payload is a positional type with no name of its own, so it is read
 as the tuple it is; the tuples bear `Compositional` for arities two to twelve.
 
+## Maps
+
+A map is `BTreeMap<K, V>`: sorted by key, each key at most once. It is written
+as a `⦃ ⦄` enclosure, every entry a headed node in key order, the key's one
+word as the head and the value after the dot:
+
+```datom
+⦃ build.42 deploy.43 ⦄
+```
+
+An empty map is `⦃⦄`. The canonical print hangs the entries, as it hangs any
+enclosure of headed elements (`⦃ build.42` and `deploy.43 ⦄` on two lines);
+`compact` writes the one line above, and both read back.
+
+A key is a type that bears `Keying`, its one word and back: `as_word` gives
+the head of the key's entry, and `from_word` makes the key from the head read.
+A word has no whitespace, no delimiter and no separator glyph (`.`, `!`, `:`).
+`String` bears it, and a newtype over `String` delegates both to its string. Reading refuses, each at the entry's path: a child that is
+not headed (`Form`, expected `Variant`), a head that is not one word (`Value`,
+expected `map key word`), and a key read twice (`ErrorKind::DuplicateKey`,
+naming the key). Entries are read in any order and held in key order. Writing
+is total: each key is written as its compact text, the head of its entry, and a
+key is one word.
+
 ## Strings
 
 A string is written bare when the run needs no delimiters: it is nonempty and
@@ -90,7 +116,7 @@ delimited, where a closing guillemet is escaped with a backslash.
 
 An `Error` names the layer that raised it — `Protos`, `Datom`, `Composition` —
 the path of the datom where it arose, and its kind: `Budget`, `Structural`,
-`Form`, `Arity`, `Value`, `Variant`. Errors are themselves datomizable, and
+`Form`, `Arity`, `Value`, `Variant`, `DuplicateKey`. Errors are themselves datomizable, and
 `Potential::reader_extent(path)` resolves an error's path back to the protos
 node, and so to the extent in the text. An `Error`, like `protos::Extent` and
 `protos::Error`, is a struct and is written without a head: `{ 2 3 }`.
@@ -142,6 +168,7 @@ through `OpenEnumRegistering<E>`.
 |---|---|
 | `core` | the datom, the budget, the errors, the kinds, `Potential` |
 | `composition` | protos to datom, the intrinsics, the scalars |
+| `map` | `BTreeMap` as a `⦃ ⦄` enclosure of headed entries, and `Keying` |
 | `projection` | datom to protos; protos assigns the extents of its canonical print |
 | `dropping` | iterative drop of the datom tree |
 

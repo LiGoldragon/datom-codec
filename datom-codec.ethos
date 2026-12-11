@@ -11,6 +11,7 @@ Library
   Datom.{ Path Form }
   Form.[ Struct.⟦ Datom ⟧
          Vector.⟦ Datom ⟧
+         Map.⟦ Datom ⟧
          Variant.FormVariant
          Bare.String
          String.String ]
