@@ -14,7 +14,7 @@ Library
          Map.⟦ Datom ⟧
          Variant.FormVariant
          Bare.String
-         String.String ]
+         String ]
   Budget.{ Integer ReaderBudget Integer Integer } ]
 []
 []

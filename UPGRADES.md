@@ -1,5 +1,11 @@
 # Upgrades
 
+## 0.41.1
+
+The public Ethos anatomy spells the string form variant `String` instead
+of `String.String`; Ethos Zero 42 supplies the built-in string payload by
+name. The Rust implementation and datom wire format are unchanged.
+
 ## 0.41.0
 
 A map is a datom. `BTreeMap<K, V>` is written as a `⦃ ⦄` enclosure (Protos's
