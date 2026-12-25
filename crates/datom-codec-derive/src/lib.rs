@@ -375,7 +375,15 @@ pub fn datomizable(input: TokenStream) -> TokenStream {
             if variant.fields.is_empty() {
                 quote!(#pattern => ::datom_codec::Datom { path: at.clone(), form: ::datom_codec::Form::Bare(#spelling.to_owned()) })
             } else {
-                quote!(#pattern => ::datom_codec::Datom { path: at.clone(), form: ::datom_codec::Form::Variant(::datom_codec::Symbol(#spelling.to_owned()), ::std::boxed::Box::new(#body)) })
+                quote!(
+                    #pattern => ::datom_codec::Datom {
+                        path: at.clone(),
+                        form: ::datom_codec::Form::FormVariant(::datom_codec::FormVariant {
+                            symbol: ::datom_codec::Symbol(#spelling.to_owned()),
+                            datom: ::std::boxed::Box::new(#body),
+                        }),
+                    }
+                )
             }
         });
         return quote! {

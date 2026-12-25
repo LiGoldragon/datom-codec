@@ -1,5 +1,5 @@
 use crate::composition::BareStringSyntax;
-use crate::{Datom, Form};
+use crate::{Datom, Form, FormVariant};
 use protos::ExtentAccess;
 
 pub(crate) trait Projecting {
@@ -42,7 +42,10 @@ impl<'a> Building<'a> for Builder<'a> {
                         extent: protos::Extent::from_offsets(0, 0),
                         content: content.clone(),
                     }),
-                    Form::Variant(head, body) => {
+                    Form::FormVariant(FormVariant {
+                        symbol: head,
+                        datom: body,
+                    }) => {
                         builder.work.push(Build::Headed(head.clone()));
                         builder.work.push(Build::Visit(body));
                     }

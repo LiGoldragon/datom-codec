@@ -16,9 +16,15 @@ pub enum Form {
     Struct(Vec<Datom>),
     Vector(Vec<Datom>),
     Map(Vec<Datom>),
-    Variant(Symbol, Box<Datom>),
+    FormVariant(FormVariant),
     Bare(String),
     String(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct FormVariant {
+    pub symbol: Symbol,
+    pub datom: Box<Datom>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -208,7 +214,7 @@ impl Naming for Form {
             Form::Struct(_) => "Struct",
             Form::Vector(_) => "Vector",
             Form::Map(_) => "Map",
-            Form::Variant(_, _) => "Variant",
+            Form::FormVariant(_) => "Variant",
             Form::Bare(_) => "Bare",
             Form::String(_) => "String",
         }

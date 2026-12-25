@@ -79,7 +79,10 @@ impl<K: Keying, V: Datomizable> Datomizable for BTreeMap<K, V> {
                         let head = Symbol(key.as_word().to_owned());
                         Datom {
                             path: entry.clone(),
-                            form: Form::Variant(head, Box::new(value.datomize(entry.child(1)))),
+                            form: Form::FormVariant(FormVariant {
+                                symbol: head,
+                                datom: Box::new(value.datomize(entry.child(1))),
+                            }),
                         }
                     })
                     .collect(),

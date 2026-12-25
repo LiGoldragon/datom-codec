@@ -25,7 +25,7 @@ pub use composition::{DatomForming, Scalar, Variantizing};
 pub use core::{
     Actualizing, Branchable, Budget, Budgeted, Composable, Composing, CompositionDepthing,
     Compositional, Datom, DatomPositioning, Datomizable, Error, ErrorKind, ErrorLayer,
-    ErrorRaising, Form, Naming, Positional, Positions, Potential, PotentialExtenting,
+    ErrorRaising, Form, FormVariant, Naming, Positional, Positions, Potential, PotentialExtenting,
     ProtosExtenting,
 };
 pub use decimal::{Decimal, DecimalRefusing, Decimating};

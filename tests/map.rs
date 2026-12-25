@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use datom_codec::{
     Actualizing, Branchable, Budget, Compositional, Datom, Datomizable, Error, ErrorKind,
-    ErrorLayer, Form, Keying, Path, Potential, PotentialExtenting,
+    ErrorLayer, Form, FormVariant, Keying, Path, Potential, PotentialExtenting,
 };
 use protos::{
     Compactable, ExtentAccess, PositionAccess, Protosizable, ReaderBudget, Textualizable,
@@ -85,7 +85,7 @@ fn every_entry_sits_at_its_index_and_its_value_at_its_child_one() {
     assert_eq!(datom.path, vec![2]);
     for (index, entry) in entries.iter().enumerate() {
         assert_eq!(entry.path, vec![2, index as i64]);
-        let Form::Variant(_, value) = &entry.form else {
+        let Form::FormVariant(FormVariant { datom: value, .. }) = &entry.form else {
             panic!("an entry is a headed node");
         };
         assert_eq!(value.path, entry.path.child(1));
@@ -200,13 +200,13 @@ fn a_key_that_is_not_one_word_is_refused_when_read() {
     for head in ["a b", "a:b", "a!b", "a.b", "a{b", ""] {
         let entry = Datom {
             path: vec![0],
-            form: Form::Variant(
-                protos::Symbol(head.into()),
-                Box::new(Datom {
+            form: Form::FormVariant(FormVariant {
+                symbol: protos::Symbol(head.into()),
+                datom: Box::new(Datom {
                     path: vec![0, 1],
                     form: Form::Bare("1".into()),
                 }),
-            ),
+            }),
         };
         let datom = Datom {
             path: Path::root(),

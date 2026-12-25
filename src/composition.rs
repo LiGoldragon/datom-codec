@@ -148,7 +148,10 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                     let body = former.values.pop().expect("formed headed body");
                     former.values.push(Datom {
                         path,
-                        form: Form::Variant(head, Box::new(body)),
+                        form: Form::FormVariant(FormVariant {
+                            symbol: head,
+                            datom: Box::new(body),
+                        }),
                     });
                 }
             }
@@ -257,7 +260,10 @@ impl BareStringComposing for Datom {
                     return Ok(text.clone());
                 }
                 Form::Bare(text) => text,
-                Form::Variant(head, body) => {
+                Form::FormVariant(FormVariant {
+                    symbol: head,
+                    datom: body,
+                }) => {
                     if depth >= budget.maximum_depth {
                         return Err(Error::composition(body.path.clone(), ErrorKind::Budget));
                     }
@@ -380,7 +386,10 @@ impl Variantizing for Datom {
     fn named_variant(self, at: Path, name: &str) -> Datom {
         Datom {
             path: at,
-            form: Form::Variant(Symbol(name.to_owned()), Box::new(self)),
+            form: Form::FormVariant(FormVariant {
+                symbol: Symbol(name.to_owned()),
+                datom: Box::new(self),
+            }),
         }
     }
     fn variant(
@@ -390,7 +399,7 @@ impl Variantizing for Datom {
     ) -> Result<(&str, &Datom), Error> {
         budget.spend(&self.path)?;
         match &self.form {
-            Form::Variant(head, body) => Ok((&head.0, body)),
+            Form::FormVariant(FormVariant { symbol, datom }) => Ok((&symbol.0, datom)),
             found => Err(Error {
                 layer: ErrorLayer::Composition,
                 path: self.path.clone(),
@@ -605,6 +614,62 @@ impl Composing for protos::Separator {
     }
 }
 
+macro_rules! delimiter_names {
+    ($($name:ident),+ $(,)?) => {
+        impl Datomizable for protos::Delimiter {
+            fn datomize(&self, at: Path) -> Datom {
+                let name = match self {
+                    $(Self::$name => stringify!($name),)+
+                };
+                Datom {
+                    path: at,
+                    form: Form::Bare(name.to_owned()),
+                }
+            }
+        }
+
+        impl Composing for protos::Delimiter {
+            fn compose(datom: &Datom, budget: &mut Budget) -> Result<Self, Error> {
+                budget.spend(&datom.path)?;
+                let Form::Bare(name) = &datom.form else {
+                    return Err(Error::composition(
+                        datom.path.clone(),
+                        ErrorKind::Form {
+                            expected: "Delimiter".into(),
+                            found: datom.form.form_name().to_owned(),
+                        },
+                    ));
+                };
+                match name.as_str() {
+                    $(stringify!($name) => Ok(Self::$name),)+
+                    _ => Err(Error::composition(
+                        datom.path.clone(),
+                        ErrorKind::Variant {
+                            expected: "Delimiter".into(),
+                            found: name.clone(),
+                        },
+                    )),
+                }
+            }
+        }
+    };
+}
+
+delimiter_names!(
+    Brace,
+    Bracket,
+    WhiteBracket,
+    Angle,
+    Guillemet,
+    Parenthesis,
+    MathAngle,
+    WhiteTortoiseShell,
+    DoubleAngle,
+    SingleGuillemet,
+    WhiteBrace,
+    WhiteParenthesis,
+);
+
 impl Datomizable for protos::Symbol {
     fn datomize(&self, at: Path) -> Datom {
         self.0.datomize(at)
@@ -668,8 +733,7 @@ impl Datomizable for protos::Problem {
                     form: Form::Bare(name.to_owned()),
                 }
             }
-            Self::Unclosed(character) => character
-                .to_string()
+            Self::Unclosed(delimiter) => delimiter
                 .datomize(at.child(1))
                 .named_variant(at, "Unclosed"),
             Self::Unexpected(character) => character
@@ -701,20 +765,18 @@ impl Composing for protos::Problem {
             };
         }
         let (head, body) = datom.variant(budget, "Problem")?;
-        let form: fn(char) -> Self = match head {
-            "Unclosed" => Self::Unclosed,
-            "Unexpected" => Self::Unexpected,
-            found => {
-                return Err(Error {
-                    layer: ErrorLayer::Composition,
-                    path: datom.path.clone(),
-                    kind: ErrorKind::Variant {
-                        expected: "Problem".into(),
-                        found: found.to_owned(),
-                    },
-                });
-            }
-        };
+        if head == "Unclosed" {
+            return body.compose(budget).map(Self::Unclosed);
+        }
+        if head != "Unexpected" {
+            return Err(Error::composition(
+                datom.path.clone(),
+                ErrorKind::Variant {
+                    expected: "Problem".into(),
+                    found: head.to_owned(),
+                },
+            ));
+        }
         let character: String = body.compose(budget)?;
         let mut characters = character.chars();
         let Some(character) = characters.next().filter(|_| characters.next().is_none()) else {
@@ -727,7 +789,7 @@ impl Composing for protos::Problem {
                 },
             });
         };
-        Ok(form(character))
+        Ok(Self::Unexpected(character))
     }
 }
 

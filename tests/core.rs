@@ -1,7 +1,7 @@
 use datom_codec::{
     Actualizing, Branchable, Budget, Composable, Composing, Compositional, Datom, DatomForming,
-    Datomizable, Decimal, Error, ErrorKind, ErrorLayer, ErrorRaising, Form, Path, Potential,
-    PotentialExtenting, ProtosExtenting, Scalar,
+    Datomizable, Decimal, Error, ErrorKind, ErrorLayer, ErrorRaising, Form, FormVariant, Path,
+    Potential, PotentialExtenting, ProtosExtenting, Scalar,
 };
 use protos::{
     Compactable, ExtentAccess, PositionAccess, Protosizable, ReaderBudget, Textualizable,
@@ -216,7 +216,9 @@ fn scalar_refusal_keeps_the_datom_path() {
 fn derived_variants_use_their_rust_names_as_heads() {
     let value = Reply::Accepted(42, "today".into());
     let datom = value.datomize(Path::root());
-    assert!(matches!(&datom.form, Form::Variant(head, _) if head.0 == "Accepted"));
+    assert!(
+        matches!(&datom.form, Form::FormVariant(FormVariant { symbol, .. }) if symbol.0 == "Accepted")
+    );
     assert_eq!(
         datom
             .compose::<Reply>(&mut Budget {
@@ -657,25 +659,25 @@ fn delimited_variant_shapes_do_not_compose_as_strings() {
 fn dotted_string_composition_obeys_depth_and_work_budgets() {
     let dotted = Datom {
         path: Path::root(),
-        form: Form::Variant(
-            protos::Symbol("One".into()),
-            Box::new(Datom {
+        form: Form::FormVariant(FormVariant {
+            symbol: protos::Symbol("One".into()),
+            datom: Box::new(Datom {
                 path: vec![1],
-                form: Form::Variant(
-                    protos::Symbol("Two".into()),
-                    Box::new(Datom {
+                form: Form::FormVariant(FormVariant {
+                    symbol: protos::Symbol("Two".into()),
+                    datom: Box::new(Datom {
                         path: vec![1, 1],
-                        form: Form::Variant(
-                            protos::Symbol("Three".into()),
-                            Box::new(Datom {
+                        form: Form::FormVariant(FormVariant {
+                            symbol: protos::Symbol("Three".into()),
+                            datom: Box::new(Datom {
                                 path: vec![1, 1, 1],
                                 form: Form::Bare("Four".into()),
                             }),
-                        ),
+                        }),
                     }),
-                ),
+                }),
             }),
-        ),
+        }),
     };
     let mut depth_budget = Budget {
         remaining: 16,
@@ -1190,7 +1192,10 @@ fn manually_built_hundred_thousand_deep_datom_projects_and_drops_iteratively() {
     for _ in 0..100_000 {
         datom = Datom {
             path: Path::root(),
-            form: Form::Variant(protos::Symbol("V".into()), Box::new(datom)),
+            form: Form::FormVariant(FormVariant {
+                symbol: protos::Symbol("V".into()),
+                datom: Box::new(datom),
+            }),
         };
     }
     let protos = datom.protosize();
@@ -1208,7 +1213,10 @@ fn composition_depth_is_bounded_independently_from_node_budget() {
     for _ in 0..128 {
         datom = Datom {
             path: Path::root(),
-            form: Form::Variant(protos::Symbol("Next".into()), Box::new(datom)),
+            form: Form::FormVariant(FormVariant {
+                symbol: protos::Symbol("Next".into()),
+                datom: Box::new(datom),
+            }),
         };
     }
     let error = datom
@@ -1408,9 +1416,9 @@ fn manually_built_hundred_thousand_deep_protos_refuses_or_forms_without_recursio
 fn nested_projection_carries_the_extents_of_its_vertical_print() {
     let datom = Datom {
         path: Path::root(),
-        form: Form::Variant(
-            protos::Symbol("Locked".into()),
-            Box::new(Datom {
+        form: Form::FormVariant(FormVariant {
+            symbol: protos::Symbol("Locked".into()),
+            datom: Box::new(Datom {
                 path: vec![1],
                 form: Form::Struct(vec![
                     Datom {
@@ -1430,7 +1438,7 @@ fn nested_projection_carries_the_extents_of_its_vertical_print() {
                     },
                 ]),
             }),
-        ),
+        }),
     };
     let projected = datom.protosize();
     let text = projected.textualize();

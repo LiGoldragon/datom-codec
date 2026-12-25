@@ -1,5 +1,18 @@
 # Upgrades
 
+## 0.43.0 (derive 0.36.0)
+
+Breaking in Rust: `Form::Variant(symbol, datom)` becomes
+`Form::FormVariant(FormVariant { symbol, datom })`. Import the public
+`FormVariant` struct. The derive constructs the same record; the form's
+name in diagnostics is still `Variant`. `Form` and `Datom` are not archived.
+
+Repin Protos to 0.38.0 with this release. Unclosed structural errors now
+write a delimiter name, for example `Unclosed.Brace` rather than
+`Unclosed.«{»`. An archive of that error, including one nested in
+`ErrorKind::Structural`, cannot be exchanged with the old Protos version.
+Ordinary datoms still read and write the same way.
+
 ## 0.42.0
 
 A string without a space is refused in guillemets. A string that stands bare,

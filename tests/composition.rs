@@ -3,7 +3,7 @@
 
 use datom_codec::{
     Actualizing, Branchable, Budget, Composable, Compositional, Datom, Datomizable, Decimal, Error,
-    ErrorKind, ErrorLayer, Form, Path, Potential,
+    ErrorKind, ErrorLayer, Form, FormVariant, Path, Potential,
 };
 use protos::{Compactable, ExtentAccess, Protosizable, ReaderBudget, Textualizable};
 
@@ -176,7 +176,7 @@ fn every_datomized_node_carries_the_path_it_sits_at() {
         path: vec![1, 2],
         kind: ErrorKind::Structural(protos::Error {
             extent: protos::Extent::from_offsets(4, 5),
-            problem: protos::Problem::Unclosed('«'),
+            problem: protos::Problem::Unclosed(protos::Delimiter::Guillemet),
         }),
     };
     let tree = error.datomize(Path::root());
@@ -190,7 +190,7 @@ fn every_datomized_node_carries_the_path_it_sits_at() {
                 .enumerate()
                 .map(|(index, child)| (at.child(index as i64), child))
                 .collect(),
-            Form::Variant(_, body) => vec![(at.child(1), body.as_ref())],
+            Form::FormVariant(FormVariant { datom, .. }) => vec![(at.child(1), datom.as_ref())],
             _ => Vec::new(),
         };
         for (expected, child) in children {
@@ -201,6 +201,54 @@ fn every_datomized_node_carries_the_path_it_sits_at() {
         }
     }
     assert_eq!(mismatches, Vec::new());
+}
+
+#[test]
+fn unclosed_errors_write_and_read_named_delimiters() {
+    use protos::{Delimiter, Glyphing, Problem};
+
+    for (name, delimiter) in [
+        ("Brace", Delimiter::Brace),
+        ("Bracket", Delimiter::Bracket),
+        ("WhiteBracket", Delimiter::WhiteBracket),
+        ("Angle", Delimiter::Angle),
+        ("Guillemet", Delimiter::Guillemet),
+        ("Parenthesis", Delimiter::Parenthesis),
+        ("MathAngle", Delimiter::MathAngle),
+        ("WhiteTortoiseShell", Delimiter::WhiteTortoiseShell),
+        ("DoubleAngle", Delimiter::DoubleAngle),
+        ("SingleGuillemet", Delimiter::SingleGuillemet),
+        ("WhiteBrace", Delimiter::WhiteBrace),
+        ("WhiteParenthesis", Delimiter::WhiteParenthesis),
+    ] {
+        let kind = Problem::Unclosed(delimiter);
+        let text = format!("Unclosed.{name}");
+        assert_eq!(kind.datomize(Path::root()).protosize().compact(), text);
+        assert_eq!(
+            Potential::<Problem>::from(text.as_str()).actualize(&mut budget(8)),
+            Ok(kind.clone())
+        );
+        let opener = delimiter.opener().to_string();
+        let error = Potential::<String>::from(opener.as_str())
+            .actualize(&mut budget(8))
+            .unwrap_err();
+        let ErrorKind::Structural(ref source) = error.kind else {
+            panic!("unclosed input must produce a structural error, got {error:?}");
+        };
+        assert_eq!(source.problem, kind);
+        let answer = error.datomize(Path::root()).protosize().compact();
+        assert_eq!(
+            Potential::<Error>::from(answer.as_str()).actualize(&mut budget(32)),
+            Ok(error)
+        );
+    }
+    for text in ["Unclosed.«{»", "Unclosed.Unknown"] {
+        let error = Potential::<Problem>::from(text)
+            .actualize(&mut budget(8))
+            .unwrap_err();
+        assert_eq!(error.path, vec![1]);
+        assert_eq!(error.layer, ErrorLayer::Composition);
+    }
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use std::mem;
 
-use crate::{Datom, Form};
+use crate::{Datom, Form, FormVariant};
 
 trait TreeDropping {
     fn empty_tree(&mut self) -> Form;
@@ -16,7 +16,7 @@ impl Drop for Datom {
         let mut forms = vec![self.empty_tree()];
         while let Some(form) = forms.pop() {
             match form {
-                Form::Variant(_, body) => {
+                Form::FormVariant(FormVariant { datom: body, .. }) => {
                     let mut body = *body;
                     forms.push(body.empty_tree());
                 }

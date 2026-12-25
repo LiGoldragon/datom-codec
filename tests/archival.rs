@@ -25,7 +25,7 @@ fn a_datom_error_crosses_the_wire() {
             path: vec![0, 2],
             kind: ErrorKind::Structural(protos::Error {
                 extent: protos::Extent::from_offsets(1, 4),
-                problem: protos::Problem::Unclosed('['),
+                problem: protos::Problem::Unclosed(protos::Delimiter::Bracket),
             }),
         },
         Error {

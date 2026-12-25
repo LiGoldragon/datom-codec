@@ -179,7 +179,10 @@ impl Scalar for Decimal {
         budget.spend(&datom.path)?;
         let text = match &datom.form {
             Form::Bare(value) => value.clone(),
-            Form::Variant(whole, fraction) => {
+            Form::FormVariant(FormVariant {
+                symbol: whole,
+                datom: fraction,
+            }) => {
                 budget.spend(&fraction.path)?;
                 match &fraction.form {
                     Form::Bare(fraction) => format!("{}.{}", whole.0, fraction),
