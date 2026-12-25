@@ -21,8 +21,8 @@ by protosize, datomize, compose. The ascent is total.
 
 ## The datom
 
-`Datom` is a `Form` at a `Path`: `Struct`, `Vector`, `Map`, `Variant` (a head
-and a body), `Bare`, or `String` (guillemets). A datom's path
+`Datom` is a `Form` at a `Path`: `Struct`, `Vector`, `Map`, `FormVariant` (a
+symbol and a datom), `Bare`, or `String` (guillemets). A datom's path
 is where it sits: a struct's, vector's or map's child *i* is at `child(i)`, and
 a variant's body is at `child(1)`, the convention protos states.
 
