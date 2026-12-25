@@ -275,7 +275,7 @@ rec {
       };
       "datom-codec" = rec {
         crateName = "datom-codec";
-        version = "0.41.1";
+        version = "0.42.0";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./.; };
         libName = "datom_codec";

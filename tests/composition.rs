@@ -262,7 +262,41 @@ proptest::proptest! {
         let composed: Option<String> = Potential::from(carried.as_str())
             .actualize(&mut budget(256))
             .unwrap_or_else(|error| panic!("{carried} composes: {error:?}"));
-        proptest::prop_assert_eq!(composed, Some(value));
+        proptest::prop_assert_eq!(composed, Some(value.clone()));
+
+        let keyed = std::collections::BTreeMap::from([("key".to_owned(), Some(value.clone()))]);
+        let text = keyed.datomize(Path::root()).protosize().textualize();
+        let composed: std::collections::BTreeMap<String, Option<String>> =
+            Potential::from(text.as_str())
+                .actualize(&mut budget(256))
+                .unwrap_or_else(|error| panic!("{text} composes: {error:?}"));
+        proptest::prop_assert_eq!(composed, keyed);
+
+        let keyed = std::collections::BTreeMap::from([("key".to_owned(), value)]);
+        let text = keyed.datomize(Path::root()).protosize().textualize();
+        let composed: std::collections::BTreeMap<String, String> = Potential::from(text.as_str())
+            .actualize(&mut budget(256))
+            .unwrap_or_else(|error| panic!("{text} composes: {error:?}"));
+        proptest::prop_assert_eq!(composed, keyed);
+    }
+
+    /// Whatever a string holds, one of its two writings is read and the other
+    /// refused: guillemets around what stands bare are never let through.
+    #[test]
+    fn one_string_has_one_writing(value in "[a-zA-Z0-9 .!:;/(){}\\[\\]<>_-]{0,24}") {
+        let written = value.datomize(Path::root()).protosize().textualize();
+        let guillemets = format!("«{value}»");
+        let read = Potential::<String>::from(guillemets.as_str()).actualize(&mut budget(256));
+        if written == guillemets {
+            proptest::prop_assert_eq!(read, Ok(value));
+        } else {
+            proptest::prop_assert_eq!(&written, &value);
+            proptest::prop_assert!(
+                matches!(&read, Err(Error { kind: ErrorKind::Value { value: named, .. }, .. }) if named == &value),
+                "{:?}",
+                read
+            );
+        }
     }
 }
 

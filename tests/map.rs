@@ -126,6 +126,54 @@ fn a_key_read_twice_is_refused_naming_the_key() {
 }
 
 #[test]
+fn a_value_with_a_separator_at_an_edge_stands_bare_after_its_key() {
+    for value in [
+        ".config", "Hello.", "::1", "a..b", "a!", "Some..x", "a.b.", "...",
+    ] {
+        let map = BTreeMap::from([("key".to_owned(), value.to_owned())]);
+        let text = map.datomize(Path::root()).protosize().compact();
+        assert_eq!(text, format!("⦃ key.{value} ⦄"));
+        assert_eq!(read::<BTreeMap<String, String>>(&text), Ok(map), "{text}");
+        let map = BTreeMap::from([("key".to_owned(), Some(value.to_owned()))]);
+        let text = map.datomize(Path::root()).protosize().compact();
+        assert_eq!(
+            read::<BTreeMap<String, Option<String>>>(&text),
+            Ok(map),
+            "{text}"
+        );
+    }
+    let text = "⦃ build.4..2 ⦄";
+    let mut potential = Potential::<Locks>::from(text);
+    let error = potential.actualize(&mut budget()).unwrap_err();
+    let extent = potential.reader_extent(&error.path).unwrap();
+    assert_eq!(
+        &text[extent.start().get()..extent.end().get()],
+        "build.4..2"
+    );
+    assert_eq!(error.path, vec![0, 1]);
+    assert_eq!(
+        error.kind,
+        ErrorKind::Value {
+            expected: "Integer".into(),
+            value: "4..2".into()
+        }
+    );
+    let error = read::<BTreeMap<String, String>>("⦃ key.«.config» ⦄").unwrap_err();
+    assert_eq!((error.layer, error.path), (ErrorLayer::Datom, vec![0, 1]));
+    for text in ["⦃ key. ⦄", "⦃ .key ⦄", "⦃ a:b..c ⦄"] {
+        let error = read::<BTreeMap<String, String>>(text).unwrap_err();
+        assert_eq!(
+            error.kind,
+            ErrorKind::Form {
+                expected: "Variant".into(),
+                found: "Bare".into()
+            },
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn a_child_without_a_head_is_refused() {
     for (text, path, found) in [
         ("⦃ build.42 deploy ⦄", vec![1], "Bare"),

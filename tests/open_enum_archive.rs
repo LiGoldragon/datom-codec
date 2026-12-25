@@ -1,7 +1,6 @@
 //! Under the `rkyv` feature an open enum and the words a Nexus keeps for it
-//! archive and restore equal, and reading an archive checks again what making
-//! a value checks: a camel ID, never a capitalized word as an added one, no
-//! word kept twice, and no minted word of an open enum that carries a type.
+//! archive and restore equal. A word is checked where text is read
+//! (`tests/open_enum.rs`); an archive gives back a stored word as it is.
 
 use datom_codec::{
     OpenEnum, OpenEnumAdded, OpenEnumRefusal, OpenEnumRegistering, OpenEnumVariants,
@@ -100,31 +99,6 @@ fn an_added_word_and_a_forged_one_archive_alike() {
     let fixed = rkyv::to_bytes::<rkyv::rancor::Error>(&Domain::System).unwrap();
     let forged = rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedDomain::System).unwrap();
     assert_eq!(fixed.as_slice(), forged.as_slice());
-}
-
-#[test]
-fn reading_an_archive_refuses_a_capitalized_or_malformed_word_as_an_added_one() {
-    for word in ["System", "Commit", "", "ethos.one", "1commit"] {
-        let forged = rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedDomain::Added(ForgedAdded {
-            variant_name: word.to_owned(),
-            carried: (),
-        }))
-        .unwrap();
-        assert!(
-            rkyv::from_bytes::<Domain, rkyv::rancor::Error>(&forged).is_err(),
-            "{word:?}"
-        );
-    }
-    let forged = rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedDomain::Added(ForgedAdded {
-        variant_name: "commit".to_owned(),
-        carried: (),
-    }))
-    .unwrap();
-    assert!(rkyv::from_bytes::<Domain, rkyv::rancor::Error>(&forged).is_ok());
-}
-
-#[test]
-fn reading_an_archive_refuses_a_minted_word_of_an_open_enum_carrying_a_type() {
     for (fixed, forged) in [
         (
             Role::Direction(Domain::System),
@@ -151,48 +125,46 @@ fn reading_an_archive_refuses_a_minted_word_of_an_open_enum_carrying_a_type() {
         let forged = rkyv::to_bytes::<rkyv::rancor::Error>(&forged).unwrap();
         assert_eq!(fixed.as_slice(), forged.as_slice());
     }
-    let forged = rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedRole::Added(ForgedCarriedAdded {
-        variant_name: "review".to_owned(),
-        carried: ForgedDomain::System,
-    }))
-    .unwrap();
-    assert!(rkyv::from_bytes::<Role, rkyv::rancor::Error>(&forged).is_err());
-    let forged = rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedVariants {
-        added: vec!["review".to_owned()],
-    })
-    .unwrap();
-    assert!(rkyv::from_bytes::<OpenEnumVariants<Role>, rkyv::rancor::Error>(&forged).is_err());
 }
 
 #[test]
-fn reading_kept_words_refuses_a_capitalized_a_malformed_or_a_twice_kept_word() {
-    for words in [
-        vec!["System".to_owned()],
-        vec!["Commit".to_owned()],
-        vec!["ethos.one".to_owned()],
-        vec!["commit".to_owned(), "commit".to_owned()],
-    ] {
-        let forged = rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedVariants {
-            added: words.clone(),
-        })
+fn an_archive_gives_back_a_stored_word_as_it_is() {
+    for word in ["commit", "Commit", "System", "ethos.one", "1commit", ""] {
+        let stored = rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedDomain::Added(ForgedAdded {
+            variant_name: word.to_owned(),
+            carried: (),
+        }))
         .unwrap();
-        assert!(
-            rkyv::from_bytes::<OpenEnumVariants<Domain>, rkyv::rancor::Error>(&forged).is_err(),
-            "{words:?}"
-        );
+        let domain = rkyv::from_bytes::<Domain, rkyv::rancor::Error>(&stored).unwrap();
+        assert!(matches!(domain, Domain::Added(_)), "{word:?}");
+        assert_eq!(domain.variant_name(), word);
+
+        let stored =
+            rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedRole::Added(ForgedCarriedAdded {
+                variant_name: word.to_owned(),
+                carried: ForgedDomain::System,
+            }))
+            .unwrap();
+        let role = rkyv::from_bytes::<Role, rkyv::rancor::Error>(&stored).unwrap();
+        assert_eq!(role.variant_name(), word);
+        assert_eq!(role.carried(), &Domain::System);
     }
-    let forged = rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedVariants {
-        added: vec!["commit".to_owned()],
+    let words = ["commit", "Commit", "commit"];
+    let stored = rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedVariants {
+        added: words.map(str::to_owned).to_vec(),
     })
     .unwrap();
-    let restored =
-        rkyv::from_bytes::<OpenEnumVariants<Domain>, rkyv::rancor::Error>(&forged).unwrap();
+    let kept = rkyv::from_bytes::<OpenEnumVariants<Domain>, rkyv::rancor::Error>(&stored).unwrap();
     assert_eq!(
-        restored.admits(&Domain::named("commit", ()).unwrap()),
-        Ok(())
+        kept.added()
+            .iter()
+            .map(AsRef::as_ref)
+            .collect::<Vec<&str>>(),
+        words
     );
+    assert_eq!(kept.admits(&Domain::named("commit", ()).unwrap()), Ok(()));
     assert_eq!(
-        restored.admits(&Domain::named("other", ()).unwrap()),
+        kept.admits(&Domain::named("other", ()).unwrap()),
         Err(OpenEnumRefusal::NeverAdded("other".to_owned()))
     );
 }

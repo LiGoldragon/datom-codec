@@ -21,6 +21,7 @@ struct Former<'a> {
 trait FormingDatoms<'a> {
     fn form(root: &'a protos::Protos, path: Path) -> Result<Datom, Error>;
     fn reject_parentheses(path: Path) -> Error;
+    fn reject_guillemets(path: Path, content: &str) -> Error;
     fn check_retained(root: &'a protos::Protos, path: &Path) -> Result<(), Error>;
 }
 impl<'a> FormingDatoms<'a> for Former<'a> {
@@ -44,6 +45,9 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
                             path,
                             form: Form::Bare(text.clone()),
                         }),
+                        protos::Protos::Opaque { content, .. } if content.is_bare_string() => {
+                            return Err(Self::reject_guillemets(path, content));
+                        }
                         protos::Protos::Opaque { content, .. } => former.values.push(Datom {
                             path,
                             form: Form::String(content.clone()),
@@ -163,6 +167,19 @@ impl<'a> FormingDatoms<'a> for Former<'a> {
         }
     }
 
+    // A string that can stand bare is refused in guillemets, whatever type its
+    // position reads: the refusal names it and says how it is written.
+    fn reject_guillemets(path: Path, content: &str) -> Error {
+        Error {
+            layer: ErrorLayer::Datom,
+            path,
+            kind: ErrorKind::Value {
+                expected: "a string without a space is written bare, not in guillemets".into(),
+                value: content.to_owned(),
+            },
+        }
+    }
+
     // A non-period head retains its subtree as one Bare position. Inspect
     // those nodes before projection so this does not hide a refused boundary.
     fn check_retained(root: &'a protos::Protos, path: &Path) -> Result<(), Error> {
@@ -192,6 +209,9 @@ impl DatomForming for protos::Protos {
     }
 }
 
+/// Which strings stand bare: the one rule, for writing and for reading. A
+/// string that holds whitespace or a delimiter glyph, or nothing, is written in
+/// guillemets; every other is written bare and refused in guillemets.
 pub(crate) trait BareStringSyntax {
     fn is_bare_string(&self) -> bool;
 }

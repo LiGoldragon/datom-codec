@@ -1,5 +1,27 @@
 # Upgrades
 
+## 0.42.0
+
+A string without a space is refused in guillemets. A string that stands bare,
+which is nonempty and holds no whitespace and no delimiter glyph, was written
+bare and read either way; `«Handover»` is now an error where it is read, at any
+position, in the Datom layer, at the string's path:
+`Value.{ «a string without a space is written bare, not in guillemets» Handover }`.
+`«»`, `«a;b»` and `«{x}»` are read as before. Writing is unchanged, but for a
+`Datom` made by hand: `Form::String("Handover")` is written bare too.
+
+A map's value may hold a separator at an edge: `⦃ home..config ⦄`,
+`⦃ greeting.Hello. ⦄` and `⦃ address.::1 ⦄` were written so and refused when read.
+The key's word ends at the first dot, and what follows is the value.
+
+The word of an open enum is checked where text is read, no longer where an
+archive is: `CamelId`, `OpenEnumAdded` and `OpenEnumVariants` come back from
+rkyv as they were stored. Their archived layout is unchanged.
+
+No type changes, and nothing that is archived does. To deploy: write bare, in
+every text the new reader is given, each string that stands bare: settings,
+stored datoms, commands, the format strings that build a datom by hand.
+
 ## 0.41.1
 
 The public Ethos anatomy spells the string form variant `String` instead

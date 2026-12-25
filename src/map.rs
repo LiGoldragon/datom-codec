@@ -34,6 +34,39 @@ impl KeyWording for str {
     }
 }
 
+/// An entry whose value holds a separator with no word beside it: `home..config`,
+/// `greeting.Hello.`, `address.::1`. Protos reads no chain in such a run and
+/// leaves it one bare word, but in a map the key's word ends at the first dot,
+/// and what follows the dot is the value, which has no other way to be written.
+trait EntryForming {
+    /// The entry as its key heading its value, or nothing where it is no such run.
+    fn entry_form(&self, budget: &mut Budget) -> Result<Option<Datom>, Error>;
+}
+impl EntryForming for Datom {
+    fn entry_form(&self, budget: &mut Budget) -> Result<Option<Datom>, Error> {
+        use protos::BoundedProtosizable;
+        let Form::Bare(run) = &self.form else {
+            return Ok(None);
+        };
+        let Some((word, value)) = run
+            .split_once('.')
+            .filter(|(word, value)| word.is_key_word() && !value.is_empty())
+        else {
+            return Ok(None);
+        };
+        let at = self.path.child(1);
+        let value = value
+            .protosize_with(&mut budget.reader)
+            .map_err(|error| Error {
+                layer: ErrorLayer::Protos,
+                path: at.clone(),
+                kind: ErrorKind::Structural(error),
+            })?
+            .datom_form(at)?;
+        Ok(Some(value.named_variant(self.path.clone(), word)))
+    }
+}
+
 impl<K: Keying, V: Datomizable> Datomizable for BTreeMap<K, V> {
     fn datomize(&self, at: Path) -> Datom {
         Datom {
@@ -71,6 +104,8 @@ impl<K: Keying, V: Composing> Composing for BTreeMap<K, V> {
         };
         let mut map = Self::new();
         for entry in entries {
+            let formed = entry.entry_form(budget)?;
+            let entry = formed.as_ref().unwrap_or(entry);
             let (head, body) = entry.variant(budget, "Variant")?;
             if !head.is_key_word() {
                 return Err(Error::composition(

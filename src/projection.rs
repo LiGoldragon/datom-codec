@@ -1,3 +1,4 @@
+use crate::composition::BareStringSyntax;
 use crate::{Datom, Form};
 use protos::ExtentAccess;
 
@@ -31,6 +32,12 @@ impl<'a> Building<'a> for Builder<'a> {
                         extent: protos::Extent::from_offsets(0, 0),
                         text: text.clone(),
                     }),
+                    Form::String(content) if content.is_bare_string() => {
+                        builder.values.push(protos::Protos::Bare {
+                            extent: protos::Extent::from_offsets(0, 0),
+                            text: content.clone(),
+                        })
+                    }
                     Form::String(content) => builder.values.push(protos::Protos::Opaque {
                         extent: protos::Extent::from_offsets(0, 0),
                         content: content.clone(),

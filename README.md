@@ -104,13 +104,30 @@ naming the key). Entries are read in any order and held in key order. Writing
 is total: each key is written as its compact text, the head of its entry, and a
 key is one word.
 
+The key's word ends at the first dot, so a value with a separator at an edge
+stands bare after it, as it does anywhere: `⦃ home..config greeting.Hello. ⦄`.
+
 ## Strings
 
-A string is written bare when the run needs no delimiters: it is nonempty and
-contains no whitespace or delimiter glyph. Syntax characters are content in a
-String position, so `gpt-5.6-luna`, `.a`, `a..b`, `a:.b` and `5::7/128` are
-bare. Empty strings and strings containing whitespace or delimiter glyphs are
-delimited, where a closing guillemet is escaped with a backslash.
+A string has one writing. It stands bare when it is nonempty and holds no
+whitespace and no delimiter glyph (the semicolon, which opens a comment, is
+one). Syntax characters are content in a String position, so `gpt-5.6-luna`,
+`.a`, `a..b`, `a:.b` and `5::7/128` stand bare. Every other string is written in
+guillemets: the empty one, `«»`, and one that holds whitespace or a delimiter
+glyph, `«two words»`, `«a;b»`, `«{x}»`; an unbalanced guillemet in it is escaped
+with a backslash.
+
+What stands bare is refused in guillemets, wherever it is read and whatever
+type its position reads. The refusal names the string and says how it is
+written:
+
+```
+[ a «b» ]                      ; read as Vector<String>
+{ Datom [ 1 ] Value.{ «a string without a space is written bare, not in guillemets» b } }
+```
+
+The rule is held in one place, `BareStringSyntax`, which the writer and the
+reader both ask. A `Datom` made by hand is written by it too.
 
 ## Errors
 
@@ -158,9 +175,10 @@ reads it back as the added arm. An open enum whose variants carry a type has no
 written form yet for a minted word, so it mints none: making or reading its
 added arm is refused, `OpenEnumRefusal::CarriedMintHasNoForm` (`OpenEnum::MINTING`
 is `OpenEnumMinting::Unformed` there), while its fixed variants read and write
-as `Design.System` does. Reading checks the word's form alone. Whether a word
-was ever added is asked of the words a Nexus keeps, `OpenEnumVariants<E>`,
-through `OpenEnumRegistering<E>`.
+as `Design.System` does. A word's form is checked where text is read, and
+nowhere else: an archive gives back a stored word as it is. Whether a word was
+ever added is asked of the words a Nexus keeps, `OpenEnumVariants<E>`, through
+`OpenEnumRegistering<E>`.
 
 ## Anatomy
 

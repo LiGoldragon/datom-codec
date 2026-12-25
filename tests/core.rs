@@ -501,6 +501,117 @@ fn string_rule_round_trips_bare_punctuation_and_delimited_content() {
     }
 }
 
+/// Reads `text` as a `T` under one ample budget.
+macro_rules! read {
+    ($type:ty, $text:expr) => {
+        Potential::<$type>::from($text).actualize(&mut Budget {
+            remaining: 256,
+            reader: ReaderBudget::try_from(256).unwrap(),
+            depth: 0,
+            maximum_depth: 64,
+        })
+    };
+}
+
+#[test]
+fn a_string_that_stands_bare_is_refused_in_guillemets_wherever_it_is_read() {
+    let refusal = |path: Path, value: &str| Error {
+        layer: ErrorLayer::Datom,
+        path,
+        kind: ErrorKind::Value {
+            expected: "a string without a space is written bare, not in guillemets".into(),
+            value: value.into(),
+        },
+    };
+    for value in [
+        "Handover",
+        "a.b",
+        ".a",
+        "a.",
+        "a..b",
+        "::1",
+        "/a/b.md",
+        "42",
+        "path\\segment",
+        "猫",
+        "it's",
+    ] {
+        assert_eq!(
+            read!(String, format!("«{value}»")),
+            Err(refusal(vec![], value))
+        );
+    }
+    assert_eq!(read!(Vec<String>, "[ a «b» ]"), Err(refusal(vec![1], "b")));
+    assert_eq!(
+        read!(Option<String>, "Some.«a»"),
+        Err(refusal(vec![1], "a"))
+    );
+    assert_eq!(
+        read!(Result<i64, String>, "Err.«a»"),
+        Err(refusal(vec![1], "a"))
+    );
+    assert_eq!(
+        read!((String, String), "{ «a b» «c» }"),
+        Err(refusal(vec![1], "c"))
+    );
+    assert_eq!(
+        read!(PunctuatedStrings, "{ «gpt-5.6-luna» a b }"),
+        Err(refusal(vec![0], "gpt-5.6-luna"))
+    );
+    assert_eq!(
+        read!(Message, "Reply.Accepted.{ 42 «today» }"),
+        Err(refusal(vec![1, 1, 1], "today"))
+    );
+    assert_eq!(read!(datom_codec::Symbol, "«a»"), Err(refusal(vec![], "a")));
+    assert_eq!(read!(i64, "«5»"), Err(refusal(vec![], "5")));
+    assert_eq!(read!(bool, "«True»"), Err(refusal(vec![], "True")));
+    assert_eq!(
+        read!(String, "«Handover»")
+            .unwrap_err()
+            .datomize(Path::root())
+            .protosize()
+            .textualize(),
+        "{ Datom\n  []\n  Value.{ «a string without a space is written bare, not in guillemets» Handover } }"
+    );
+}
+
+#[test]
+fn a_string_that_cannot_stand_bare_is_read_in_guillemets() {
+    for (text, value) in [
+        ("«»", ""),
+        ("« »", " "),
+        ("«a b»", "a b"),
+        ("«a\nb»", "a\nb"),
+        ("«a\u{a0}b»", "a\u{a0}b"),
+        ("«a;b»", "a;b"),
+        ("«{x}»", "{x}"),
+        ("«a<b»", "a<b"),
+        ("«a⟦»", "a⟦"),
+        ("««x»»", "«x»"),
+        ("«\\»»", "»"),
+    ] {
+        assert_eq!(read!(String, text).as_deref(), Ok(value), "{text}");
+    }
+}
+
+#[test]
+fn a_datom_made_by_hand_is_written_by_the_same_rule() {
+    let text = |content: &str| {
+        Datom {
+            path: Path::root(),
+            form: Form::Vector(vec![Datom {
+                path: vec![0],
+                form: Form::String(content.into()),
+            }]),
+        }
+        .protosize()
+        .textualize()
+    };
+    assert_eq!(text("Handover"), "[ Handover ]");
+    assert_eq!(text("two words"), "[ «two words» ]");
+    assert_eq!(text(""), "[ «» ]");
+}
+
 #[test]
 fn typed_enums_keep_bare_carried_and_daisy_variants() {
     for (text, expected) in [

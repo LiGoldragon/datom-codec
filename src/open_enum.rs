@@ -17,8 +17,9 @@
 //! only its fixed variants are written and read. A later ruling gives that
 //! form and replaces that refusal alone.
 //!
-//! Reading checks the word's form alone. Whether a word was ever added is
-//! asked of the words a Nexus keeps for the enum, its [`OpenEnumVariants`].
+//! A word's form is checked where text is read, and nowhere else: an archive
+//! gives back a stored word as it is. Whether a word was ever added is asked of
+//! the words a Nexus keeps for the enum, its [`OpenEnumVariants`].
 //! The `OpenEnum` derive gives an enum its [`OpenEnum`] behaviour, and the
 //! `Datomizable` and `Compositional` derives write and read it.
 
@@ -30,10 +31,14 @@ use crate::{
 };
 
 /// A minted word, a camel ID: an ASCII lower-case letter, then ASCII letters
-/// and digits (`weaving`, `ethosOne`, `criomOS2`). It is made only by checking
-/// a word, and its initial is never a fixed variant's capital.
+/// and digits (`weaving`, `ethosOne`, `criomOS2`). It is made by checking a
+/// word, or read back from an archive that keeps one, and its initial is never
+/// a fixed variant's capital.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize))]
+#[cfg_attr(
+    feature = "rkyv",
+    derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize)
+)]
 pub struct CamelId(String);
 
 /// Why a word is not a minted word of an open enum, or not added to it.
@@ -92,9 +97,12 @@ pub enum OpenEnumMinting {
 /// The added arm of the open enum `E`: a word that is never one of `E`'s fixed
 /// variants, and what it carries. Its fields are private, so it is made only
 /// through [`OpenEnumAdding::adding`], which refuses a word that is not a
-/// camel ID.
+/// camel ID, or read back from an archive as it was stored.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize))]
+#[cfg_attr(
+    feature = "rkyv",
+    derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize)
+)]
 pub struct OpenEnumAdded<E, C> {
     variant_name: CamelId,
     carried: C,
@@ -116,7 +124,10 @@ pub trait OpenEnumAdding<E, C>: Sized {
 /// The words added to one open enum while a Nexus runs, in the order they
 /// were added: plain data a Nexus keeps in its Matrix.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "rkyv", derive(rkyv::Archive, rkyv::Serialize))]
+#[cfg_attr(
+    feature = "rkyv",
+    derive(rkyv::Archive, rkyv::Serialize, rkyv::Deserialize)
+)]
 pub struct OpenEnumVariants<E> {
     added: Vec<CamelId>,
     of: PhantomData<E>,
@@ -309,61 +320,5 @@ impl<E: OpenEnum> OpenEnumRegistering<E> for OpenEnumVariants<E> {
         } else {
             Err(OpenEnumRefusal::NeverAdded(word.to_owned()))
         }
-    }
-}
-
-/// Reading an archived word checks its form again.
-#[cfg(feature = "rkyv")]
-impl<D> rkyv::Deserialize<CamelId, D> for ArchivedCamelId
-where
-    D: rkyv::rancor::Fallible + ?Sized,
-    D::Error: rkyv::rancor::Source,
-{
-    fn deserialize(&self, _deserializer: &mut D) -> Result<CamelId, D::Error> {
-        self.0
-            .as_str()
-            .parse()
-            .map_err(<D::Error as rkyv::rancor::Source>::new)
-    }
-}
-
-/// Reading an archived added arm checks again that its word is a camel ID and
-/// that the enum mints a word at all.
-#[cfg(feature = "rkyv")]
-impl<E, C, D> rkyv::Deserialize<OpenEnumAdded<E, C>, D> for ArchivedOpenEnumAdded<E, C>
-where
-    E: OpenEnum<Carried = C>,
-    C: rkyv::Archive,
-    C::Archived: rkyv::Deserialize<C, D>,
-    D: rkyv::rancor::Fallible + ?Sized,
-    D::Error: rkyv::rancor::Source,
-{
-    fn deserialize(&self, deserializer: &mut D) -> Result<OpenEnumAdded<E, C>, D::Error> {
-        let variant_name: CamelId =
-            rkyv::Deserialize::deserialize(&self.variant_name, deserializer)?;
-        let carried: C = rkyv::Deserialize::deserialize(&self.carried, deserializer)?;
-        <OpenEnumAdded<E, C> as OpenEnumAdding<E, C>>::adding(variant_name.as_ref(), carried)
-            .map_err(<D::Error as rkyv::rancor::Source>::new)
-    }
-}
-
-/// Reading archived added words adds each again, so a word that is not a camel
-/// ID, a capitalized one among them, or is added twice is refused.
-#[cfg(feature = "rkyv")]
-impl<E, D> rkyv::Deserialize<OpenEnumVariants<E>, D> for ArchivedOpenEnumVariants<E>
-where
-    E: OpenEnum,
-    D: rkyv::rancor::Fallible + ?Sized,
-    D::Error: rkyv::rancor::Source,
-{
-    fn deserialize(&self, deserializer: &mut D) -> Result<OpenEnumVariants<E>, D::Error> {
-        let mut variants = OpenEnumVariants::default();
-        for archived in self.added.iter() {
-            let word: CamelId = rkyv::Deserialize::deserialize(archived, deserializer)?;
-            variants
-                .add(word.as_ref())
-                .map_err(<D::Error as rkyv::rancor::Source>::new)?;
-        }
-        Ok(variants)
     }
 }

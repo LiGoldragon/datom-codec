@@ -132,6 +132,8 @@ impl ProtosExtenting for protos::Protos {
                 .get(usize::try_from(index).ok()?)
                 .and_then(|child| child.at(tail)),
             Self::Headed { body, .. } if index == 1 => body.at(tail),
+            // A map entry left one run, `home..config`, holds its value in it.
+            Self::Bare { .. } if index == 1 => Some(self),
             _ => None,
         }
     }
