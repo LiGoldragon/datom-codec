@@ -1,3 +1,4 @@
 {
-  "git+https://github.com/LiGoldragon/protos?rev=ad0264ba8929758e43fd0be1cf2d79a893326d4a#0.38.0": "1m3yb9v9s8czcds7z2l2ya9rbb6y3s8wc5afchy438g8g3rc37vw"
+  "git+https://github.com/LiGoldragon/protos?rev=ad0264ba8929758e43fd0be1cf2d79a893326d4a#0.38.0": "1m3yb9v9s8czcds7z2l2ya9rbb6y3s8wc5afchy438g8g3rc37vw",
+  "git+https://github.com/LiGoldragon/signal?rev=b18e82df2841f2f9ff44ecfd821d1e8196471eac#20.0.1": "1slpwgidf9627p54li0h9w0l8dikx7kg4a6kj06ihd5j0d2rpsw2"
 }

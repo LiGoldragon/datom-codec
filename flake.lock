@@ -21,45 +21,6 @@
         "url": "https://github.com/LiGoldragon/build-base"
       }
     },
-    "datom-codec": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796944606,
-        "narHash": "sha256-BTAN9SWeeEnvNJlNFFtCwGvLyKpqb+WB6T786ph4CPc=",
-        "owner": "LiGoldragon",
-        "repo": "datom-codec",
-        "rev": "a2614c3bc6c6c6d8a1628447b0e4de2db69caba9",
-        "type": "github"
-      },
-      "original": {
-        "owner": "LiGoldragon",
-        "repo": "datom-codec",
-        "type": "github"
-      }
-    },
-    "ethos-zero": {
-      "inputs": {
-        "base": [
-          "base"
-        ],
-        "datom-codec": "datom-codec",
-        "protos": "protos"
-      },
-      "locked": {
-        "lastModified": 1796958013,
-        "narHash": "sha256-fA+IcYa4hrTvupmL6lgSUzXlleoRJnllGxInJkuxKTg=",
-        "owner": "LiGoldragon",
-        "repo": "ethos-zero",
-        "rev": "31eafca655fc919ed8ef9c7f0fad4f841a9b42ac",
-        "type": "github"
-      },
-      "original": {
-        "owner": "LiGoldragon",
-        "repo": "ethos-zero",
-        "rev": "31eafca655fc919ed8ef9c7f0fad4f841a9b42ac",
-        "type": "github"
-      }
-    },
     "fenix": {
       "inputs": {
         "nixpkgs": [
@@ -82,6 +43,27 @@
         "type": "github"
       }
     },
+    "logos-zero": {
+      "inputs": {
+        "base": [
+          "base"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798489468,
+        "narHash": "sha256-ThLjK4zXNB88N/kt5jxMUCTwgyAhUgri5EoTuE1FQsA=",
+        "owner": "LiGoldragon",
+        "repo": "logos-zero",
+        "rev": "750804a0b434367d558c5fd5ab0a198effc6ccd2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "LiGoldragon",
+        "repo": "logos-zero",
+        "rev": "750804a0b434367d558c5fd5ab0a198effc6ccd2",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1786599213,
@@ -97,26 +79,10 @@
         "type": "github"
       }
     },
-    "protos": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796944597,
-        "narHash": "sha256-wzhk4czZEH3GYuWCL8mwzIv+hDBCYizG91Nb2H18p2o=",
-        "owner": "LiGoldragon",
-        "repo": "protos",
-        "rev": "2e38b6872bbd5f5adf4967e5c9509ba935fa12d6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "LiGoldragon",
-        "repo": "protos",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "base": "base",
-        "ethos-zero": "ethos-zero"
+        "logos-zero": "logos-zero"
       }
     },
     "rust-analyzer-src": {

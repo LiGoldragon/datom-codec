@@ -1,9 +1,9 @@
 ; Datom's public conceptual data anatomy. This declaration covers the
 ; serializable conceptual surface, not every operational or borrowed Rust
 ; helper. Error is omitted:
-; its unit Datom layer collides with the defined Datom type under Ethos's
+; its unit Datom layer collides with the defined Datom type under Logos's
 ; named-type-variant rule, so a declaration would falsely give that unit data.
-; The kinds have their one home in datom-codec-kinds.ethos.
+; The kinds have their one home in datom-codec-kinds.logos.
 Library
 [ :protos:[ Extent Protos ReaderBudget Separator Symbol ] ]
 [ Path.⟦ Integer ⟧

@@ -1,4 +1,4 @@
-//! Under the `rkyv` feature, datom-codec's error, the type an ethos contract
+//! Under the `rkyv` feature, datom-codec's error, the type a logos contract
 //! holds where a datom reading fails, archives and restores equal, its
 //! structural kind carrying a protos error included, so a generated
 //! contract holding it can cross a wire.

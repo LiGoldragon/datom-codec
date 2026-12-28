@@ -548,7 +548,7 @@ struct Wrapped<T>(T);
 
 #[test]
 fn newtypes_delegate_containers_errors_and_budget_to_the_inner_type() {
-    let wrapped: Wrapped<Vec<Name>> = Potential::from("[ flowNexus ethosNexus ]")
+    let wrapped: Wrapped<Vec<Name>> = Potential::from("[ flowNexus logosNexus ]")
         .actualize(&mut budget(3))
         .unwrap();
     let datom = wrapped.datomize(vec![4]);

@@ -72,17 +72,18 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
 
 [[package]]
 name = "datom-codec"
-version = "0.43.0"
+version = "0.43.1"
 dependencies = [
  "datom-codec-derive",
  "proptest",
  "protos",
  "rkyv",
+ "signal",
 ]
 
 [[package]]
 name = "datom-codec-derive"
-version = "0.36.0"
+version = "0.36.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -460,6 +461,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "signal"
+version = "20.0.1"
+source = "git+https://github.com/LiGoldragon/signal?rev=b18e82df2841f2f9ff44ecfd821d1e8196471eac#b18e82df2841f2f9ff44ecfd821d1e8196471eac"
+dependencies = [
+ "futures-core",
+ "rkyv",
+ "thiserror",
+]
+
+[[package]]
 name = "simdutf8"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -504,6 +515,27 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys",
+]
+
+[[package]]
+name = "thiserror"
+version = "2.0.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ea02127266918ef4da7ab8c4599b7fbd21e7bc6627fc2454b9834b3a17cfb7c6"
+dependencies = [
+ "thiserror-impl",
+]
+
+[[package]]
+name = "thiserror-impl"
+version = "2.0.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8affb847cf9e2042115052c2c7103652ebffd3a83225849e2434b0266e7a0e1f"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.5",
+ "unicode-ident",
 ]
 
 [[package]]

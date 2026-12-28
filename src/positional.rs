@@ -1,5 +1,5 @@
 //! Tuples are the positional types Rust already has. A struct declared in
-//! Ethos states its positions through the derive; a multi-field variant's
+//! Logos states its positions through the derive; a multi-field variant's
 //! payload has no name of its own, and its positions are a tuple's.
 
 use crate::*;

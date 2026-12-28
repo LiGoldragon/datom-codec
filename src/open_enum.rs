@@ -5,7 +5,7 @@
 //! position is one of two kinds, told apart by its initial. A capitalized word
 //! is a fixed variant, written as a variant is, `System` or `Design.System`.
 //! An uncapitalized word is a camel ID, a minted word, written bare with no
-//! variant head: `weaving`, `ethosOne`, `criomOS2`. Both are values of the
+//! variant head: `weaving`, `logosOne`, `criomOS2`. Both are values of the
 //! open enum, and a minted word can never equal a fixed one, since their
 //! initials differ. A capitalized word that is not a fixed variant is refused
 //! when read, as an unknown variant.
@@ -31,7 +31,7 @@ use crate::{
 };
 
 /// A minted word, a camel ID: an ASCII lower-case letter, then ASCII letters
-/// and digits (`weaving`, `ethosOne`, `criomOS2`). It is made by checking a
+/// and digits (`weaving`, `logosOne`, `criomOS2`). It is made by checking a
 /// word, or read back from an archive that keeps one, and its initial is never
 /// a fixed variant's capital.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

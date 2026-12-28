@@ -275,7 +275,7 @@ rec {
       };
       "datom-codec" = rec {
         crateName = "datom-codec";
-        version = "0.43.0";
+        version = "0.43.1";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./.; };
         libName = "datom_codec";
@@ -302,6 +302,10 @@ rec {
             name = "proptest";
             packageId = "proptest";
           }
+          {
+            name = "signal";
+            packageId = "signal";
+          }
         ];
         features = {
           "rkyv" = [ "dep:rkyv" "protos/rkyv" ];
@@ -310,7 +314,7 @@ rec {
       };
       "datom-codec-derive" = rec {
         crateName = "datom-codec-derive";
-        version = "0.36.0";
+        version = "0.36.1";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/datom-codec-derive; };
         procMacro = true;
@@ -1563,6 +1567,39 @@ rec {
         };
         resolvedDefaultFeatures = [ "timeout" "wait-timeout" ];
       };
+      "signal" = rec {
+        crateName = "signal";
+        version = "20.0.1";
+        edition = "2024";
+        links = "signal";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/LiGoldragon/signal";
+          rev = "b18e82df2841f2f9ff44ecfd821d1e8196471eac";
+          sha256 = "1slpwgidf9627p54li0h9w0l8dikx7kg4a6kj06ihd5j0d2rpsw2";
+        };
+        dependencies = [
+          {
+            name = "futures-core";
+            packageId = "futures-core";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "rkyv";
+            packageId = "rkyv";
+            usesDefaultFeatures = false;
+            features = [ "std" "bytecheck" "little_endian" "pointer_width_32" "unaligned" ];
+          }
+          {
+            name = "thiserror";
+            packageId = "thiserror";
+          }
+        ];
+        features = {
+          "datom" = [ "dep:datom-codec" "dep:protos" ];
+        };
+        resolvedDefaultFeatures = [ "default" ];
+      };
       "simdutf8" = rec {
         crateName = "simdutf8";
         version = "0.1.5";
@@ -1702,6 +1739,55 @@ rec {
           "getrandom" = [ "dep:getrandom" ];
         };
         resolvedDefaultFeatures = [ "default" "getrandom" ];
+      };
+      "thiserror" = rec {
+        crateName = "thiserror";
+        version = "2.0.27";
+        edition = "2021";
+        sha256 = "1imprwbkljw3p5a29z17csyff8dxgydmki5qgbdg93licrr140pa";
+        authors = [
+          "David Tolnay <dtolnay@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "thiserror-impl";
+            packageId = "thiserror-impl";
+          }
+        ];
+        features = {
+          "default" = [ "std" ];
+        };
+        resolvedDefaultFeatures = [ "default" "std" ];
+      };
+      "thiserror-impl" = rec {
+        crateName = "thiserror-impl";
+        version = "2.0.27";
+        edition = "2021";
+        sha256 = "07qfg9p2dc1l4jg8899jm39zzssj6q8cghjja08l484yrx3vizwa";
+        procMacro = true;
+        libName = "thiserror_impl";
+        authors = [
+          "David Tolnay <dtolnay@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "proc-macro2";
+            packageId = "proc-macro2";
+          }
+          {
+            name = "quote";
+            packageId = "quote";
+          }
+          {
+            name = "syn";
+            packageId = "syn 3.0.5";
+          }
+          {
+            name = "unicode-ident";
+            packageId = "unicode-ident";
+          }
+        ];
+
       };
       "tinyvec" = rec {
         crateName = "tinyvec";

@@ -1,6 +1,6 @@
 [package]
 name        = "datom-codec"
-version     = "0.43.0"
+version     = "0.43.1"
 edition     = "2024"
 rust-version = "1.85"
 license     = "MIT OR Apache-2.0"
@@ -12,7 +12,7 @@ publish     = false
 members = ["crates/datom-codec-derive"]
 
 [features]
-# Every generated ethos contract archives its types. `Decimal` backs an
+# Every generated logos contract archives its types. `Decimal` backs an
 # intrinsic, and `Error` is what a contract holds where a datom reading
 # fails, so their rkyv derives live behind this feature, which also archives
 # the protos error an `Error` carries. A Nexus enables it without enabling
@@ -26,6 +26,10 @@ derive = { package = "datom-codec-derive", path = "crates/datom-codec-derive" }
 
 [dev-dependencies]
 proptest = "1.6"
+# The generated kinds end in their contract digest, of a Signal type. Only
+# tests/kinds.rs reads them, so Signal is never a normal dependency: with its
+# feature `datom` it depends on this crate.
+signal = { git = "https://github.com/LiGoldragon/signal", rev = "b18e82df2841f2f9ff44ecfd821d1e8196471eac" }
 
 [[test]]
 name = "decimal_archive"

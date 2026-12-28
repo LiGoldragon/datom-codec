@@ -1,5 +1,20 @@
 # Upgrades
 
+## 0.43.1 (derive 0.36.1)
+
+The declarations are `datom-codec.logos` and `datom-codec-kinds.logos`, and
+the checks run Logos Zero 55.0.0; they ran Ethos Zero 34.3.0. Logos Zero reads
+its limits from `nexus/logos-zero.datom`, so the checks now carry one in
+`checks/configuration` and pass it as `XDG_CONFIG_HOME`.
+
+The generated Rust of the kinds is as before but for the contract digest it
+now ends in, `DIGEST`, a `::signal::ContractDigest`, whose value is
+`ContractDigest(-5118064657435700449)`. Datom Codec had no digest before, and
+no wire uses this one. Its type is why Signal 20.0.1 is a dev-dependency,
+which `tests/kinds.rs` alone reads. Nothing changes for a consumer: the
+library, its derive and their public names are as before, and Signal is not
+among their dependencies. The pin of Protos is as before.
+
 ## 0.43.0 (derive 0.36.0)
 
 Breaking in Rust: `Form::Variant(symbol, datom)` becomes

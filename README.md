@@ -165,7 +165,7 @@ initial. A capitalized word is a fixed variant, written as a variant is,
 `System` or `Design.System`. An uncapitalized word is a camel ID, a minted
 word, written bare with no variant head and made only through
 `OpenEnumAdding::adding`: an ASCII lower-case letter, then ASCII letters and
-digits (`weaving`, `ethosOne`, `criomOS2`), a `CamelId`. Both are values of the
+digits (`weaving`, `logosOne`, `criomOS2`), a `CamelId`. Both are values of the
 open enum, and a minted word can never equal a fixed one, since their initials
 differ. A capitalized word that is not a fixed variant is refused when read,
 as an unknown variant (`ErrorKind::Variant`).
@@ -194,8 +194,8 @@ No free functions, no inherent impls, no zero-sized bearers: `nix flake check`
 carries the guards, with build, test, fmt, clippy and doc. Every walk is
 iterative.
 
-`datom-codec.ethos` and `datom-codec-kinds.ethos` state the datom anatomy of the
-public types and kinds. The crate is hand-written because Ethos cannot yet state
+`datom-codec.logos` and `datom-codec-kinds.logos` state the datom anatomy of the
+public types and kinds. The crate is hand-written because Logos cannot yet state
 borrowed receivers, generic capabilities such as `compose<T: Composing>`, or a
 kind with a parameter such as `Actualizing<T>`, and because a generated `Datom`
 would derive onto itself the kinds that read it. A capability's input is a kind:
@@ -204,7 +204,12 @@ a `Path` is `Branchable` (`Path::root()`, `at.child(0)`), a `Budget` `Budgeted`,
 its Rust is generated into `generated/datom-codec-kinds.rs` and committed:
 `tests/kinds.rs` compiles it against this crate's types, the generated
 associations asserting that each type bears its kind, and the `generated-kinds`
-Nix check regenerates it with the pinned ethos-zero and holds the committed file
-to it. The `checked-anatomy` check holds `datom-codec.ethos` to the same
-ethos-zero; its kinds section is empty, the kinds having their one home in the
+Nix check regenerates it with the pinned logos-zero and holds the committed file
+to it. The `checked-anatomy` check holds `datom-codec.logos` to the same
+logos-zero; its kinds section is empty, the kinds having their one home in the
 kinds file.
+
+The generated file ends in its contract digest, a `::signal::ContractDigest`,
+so Signal is a dev-dependency, for `tests/kinds.rs` alone. No wire uses that
+digest, and Signal is never a normal dependency: with its feature `datom` it
+depends on this crate.

@@ -82,7 +82,7 @@ fn an_open_enum_archives_and_restores_equal() {
     assert_eq!(crossed!(&commit, Domain), commit);
     let mut domains = OpenEnumVariants::<Domain>::default();
     domains.add("commit").unwrap();
-    domains.add("ethosOne").unwrap();
+    domains.add("logosOne").unwrap();
     assert_eq!(crossed!(&domains, OpenEnumVariants<Domain>), domains);
 }
 
@@ -129,7 +129,7 @@ fn an_added_word_and_a_forged_one_archive_alike() {
 
 #[test]
 fn an_archive_gives_back_a_stored_word_as_it_is() {
-    for word in ["commit", "Commit", "System", "ethos.one", "1commit", ""] {
+    for word in ["commit", "Commit", "System", "logos.one", "1commit", ""] {
         let stored = rkyv::to_bytes::<rkyv::rancor::Error>(&ForgedDomain::Added(ForgedAdded {
             variant_name: word.to_owned(),
             carried: (),

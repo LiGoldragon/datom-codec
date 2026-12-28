@@ -83,3 +83,8 @@ const _: () = {
     fn assert_datom_composable<T: Composable>() {}
     let _ = assert_datom_composable::<crate::Datom>;
 };
+#[rustfmt::skip]
+pub const DIGEST: ::signal::ContractDigest = ::signal::Handshake::composed(
+    ::signal::ContractDigest(-8846814835599846474i64),
+    &[],
+);

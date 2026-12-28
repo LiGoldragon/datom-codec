@@ -101,16 +101,16 @@ fn a_minted_word_is_an_ascii_lowercase_then_ascii_letters_and_digits() {
         Err(OpenEnumRefusal::InitialNotLowercase("1commit".to_owned()))
     );
     assert_eq!(
-        Domain::named("ethos.one", ()),
-        Err(OpenEnumRefusal::NotLetterOrDigit("ethos.one".to_owned()))
+        Domain::named("logos.one", ()),
+        Err(OpenEnumRefusal::NotLetterOrDigit("logos.one".to_owned()))
     );
     assert_eq!(
-        Domain::named("ethos one", ()),
-        Err(OpenEnumRefusal::NotLetterOrDigit("ethos one".to_owned()))
+        Domain::named("logos one", ()),
+        Err(OpenEnumRefusal::NotLetterOrDigit("logos one".to_owned()))
     );
     assert_eq!(
-        Domain::named("ethos_one", ()),
-        Err(OpenEnumRefusal::NotLetterOrDigit("ethos_one".to_owned()))
+        Domain::named("logos_one", ()),
+        Err(OpenEnumRefusal::NotLetterOrDigit("logos_one".to_owned()))
     );
     assert!(Domain::named("criomOS2", ()).is_ok());
     assert!(Domain::named("weaving", ()).is_ok());
@@ -176,10 +176,10 @@ fn a_minted_word_is_written_bare_and_a_fixed_one_as_a_variant_is() {
         ),
         (
             Faculty {
-                role: Role::Code(domain("ethosOne")),
+                role: Role::Code(domain("logosOne")),
                 domain: domain("criomOS2"),
             },
-            "{ Code.ethosOne\n  criomOS2 }",
+            "{ Code.logosOne\n  criomOS2 }",
         ),
     ] {
         assert_eq!(value.text(), text);
@@ -245,12 +245,12 @@ fn reading_an_open_enum_carrying_a_type_refuses_a_minted_word() {
 
 #[test]
 fn a_camel_id_is_written_bare_and_read_checked() {
-    let name: CamelId = "ethosOne".parse().unwrap();
-    assert_eq!(name.text(), "ethosOne");
-    assert_eq!(CamelId::read("ethosOne").unwrap(), name);
-    let error = CamelId::read("EthosOne").unwrap_err();
+    let name: CamelId = "logosOne".parse().unwrap();
+    assert_eq!(name.text(), "logosOne");
+    assert_eq!(CamelId::read("logosOne").unwrap(), name);
+    let error = CamelId::read("LogosOne").unwrap_err();
     assert!(matches!(error.kind, ErrorKind::Value { .. }), "{error:?}");
-    let error = CamelId::read("{ ethosOne }").unwrap_err();
+    let error = CamelId::read("{ logosOne }").unwrap_err();
     assert!(matches!(error.kind, ErrorKind::Form { .. }), "{error:?}");
 }
 
@@ -278,9 +278,9 @@ fn the_kept_words_admit_only_what_is_fixed_or_added() {
         domains.add("Commit"),
         Err(OpenEnumRefusal::InitialNotLowercase("Commit".to_owned()))
     );
-    assert_eq!(domains.add("ethosOne"), Ok(()));
+    assert_eq!(domains.add("logosOne"), Ok(()));
     let added: Vec<&str> = domains.added().iter().map(AsRef::as_ref).collect();
-    assert_eq!(added, ["commit", "ethosOne"]);
+    assert_eq!(added, ["commit", "logosOne"]);
 
     let roles = OpenEnumVariants::<Role>::default();
     assert_eq!(
